@@ -1,0 +1,35 @@
+import json,time,datetime,urllib.request,urllib.parse,os
+BASE="https://api.upbit.com/v1"
+def get(path,retries=5):
+ for attempt in range(retries):
+  try:
+   req=urllib.request.Request(BASE+path,headers={"User-Agent":"TurtleScanner/1.0","Accept":"application/json"})
+   with urllib.request.urlopen(req,timeout=25) as resp:return json.load(resp)
+  except Exception as e:
+   if attempt==retries-1:raise
+   time.sleep(1.5*(attempt+1))
+def atr(c):
+ return sum(max(x["high_price"]-x["low_price"],abs(x["high_price"]-c[i+1]["trade_price"]),abs(x["low_price"]-c[i+1]["trade_price"])) for i,x in enumerate(c[:20]))/20
+markets=[m for m in get("/market/all?is_details=false") if m["market"].startswith("KRW-")]
+prices={}
+for start in range(0,len(markets),70):
+ for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t["trade_price"]
+ time.sleep(.3)
+today=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=9)).date().isoformat()
+results=[];errors=[]
+for i,m in enumerate(markets):
+ try:
+  c=get("/candles/days?market="+m["market"]+"&count=80")
+  prior=c[1:] if c and c[0]["candle_date_time_kst"][:10]==today else c
+  if len(prior)<56:continue
+  high=max(x["high_price"] for x in prior[:55])
+  low20=min(x["low_price"] for x in prior[:20])
+  price=prices.get(m["market"])
+  if not price:continue
+  distance=(high-price)/high*100
+  results.append({"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"low20":low20,"n":atr(prior),"dist":round(distance,4),"state":"break" if price>high else "near" if 0<=distance<=3 else "wait"})
+ except Exception as e:errors.append(m["market"]+": "+str(e))
+ time.sleep(.16)
+if len(results)<max(5,len(markets)//3):raise RuntimeError("Too few results, refusing to overwrite valid data: "+str(errors[:5]))
+with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
+print("Scanned",len(results),"of",len(markets),"errors",len(errors))
