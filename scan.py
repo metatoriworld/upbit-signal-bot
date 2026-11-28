@@ -28,8 +28,13 @@ from concurrent.futures import ThreadPoolExecutor,as_completed\ndef scan_one(m):
   if not price:return None
   distance=(high-price)/high*100
   return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"low20":low20,"n":atr(prior),"dist":round(distance,4),"state":"break" if price>high else "near" if 0<=distance<=3 else "wait"}
- except Exception as e:errors.append(m["market"]+": "+str(e))
- time.sleep(.16)
+ except Exception as e:
+  return ("error",m["market"]+": "+str(e))
+with ThreadPoolExecutor(max_workers=4) as pool:
+ for future in as_completed([pool.submit(scan_one,m) for m in markets]):
+  value=future.result()
+  if isinstance(value,dict):results.append(value)
+  elif isinstance(value,tuple):errors.append(value[1])
 if len(results)<max(5,len(markets)//3):raise RuntimeError("Too few results, refusing to overwrite valid data: "+str(errors[:5]))
 with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
 print("Scanned",len(results),"of",len(markets),"errors",len(errors))
