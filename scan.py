@@ -17,7 +17,8 @@ for start in range(0,len(markets),70):
  time.sleep(.3)
 today=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=9)).date().isoformat()
 results=[];errors=[]
-from concurrent.futures import ThreadPoolExecutor,as_completed\ndef scan_one(m):
+from concurrent.futures import ThreadPoolExecutor,as_completed
+def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
   prior=c[1:] if c and c[0]["candle_date_time_kst"][:10]==today else c
