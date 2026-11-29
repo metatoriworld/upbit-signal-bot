@@ -17,8 +17,11 @@ jobs:
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           if not token:
               sys.exit("TELEGRAM_BOT_TOKEN secret is missing.")
-          if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
-              sys.exit("Invalid token format: paste only the token from BotFather, without extra text.")
+          matches = set(re.findall(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])", token))
+          if len(matches) != 1:
+              sys.exit("No unique complete bot token found. In BotFather, tap the current API token itself and copy it into the GitHub secret.")
+          token = matches.pop()
+          print("Token format recognized; checking Telegram authorization.")
           def api(method, payload):
               try:
                   req = urllib.request.Request(
