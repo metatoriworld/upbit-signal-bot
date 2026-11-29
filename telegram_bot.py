@@ -10,6 +10,7 @@ import urllib.request
 import urllib.parse
 import sys
 import uuid
+import re
 
 BASE = "https://api.upbit.com/v1"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -45,9 +46,10 @@ if "--self-test" in sys.argv:
     print("Strategy self-tests passed.")
     sys.exit(0)
 
-TOKEN=os.environ.get("TELEGRAM_BOT_TOKEN","").strip()
-if not TOKEN:
-    sys.exit("Set TELEGRAM_BOT_TOKEN privately in server environment.")
+_tokens=set(re.findall(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])",os.environ.get("TELEGRAM_BOT_TOKEN","")))
+if len(_tokens)!=1:
+    sys.exit("Set one complete TELEGRAM_BOT_TOKEN privately in server environment.")
+TOKEN=_tokens.pop()
 def tg(method, payload):
     try:
         r=request("https://api.telegram.org/bot"+TOKEN+"/"+method,payload,timeout=40)
