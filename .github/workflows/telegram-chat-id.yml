@@ -13,10 +13,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           python3 - <<'PY'
-          import os, json, urllib.request, time, sys
+          import os, json, urllib.request, urllib.error, time, sys, re
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           if not token:
               sys.exit("TELEGRAM_BOT_TOKEN secret is missing.")
+          if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
+              sys.exit("Invalid token format: paste only the token from BotFather, without extra text.")
           def api(method, payload):
               try:
                   req = urllib.request.Request(
@@ -28,8 +30,12 @@ jobs:
                   if not data.get("ok"):
                       raise ValueError()
                   return data["result"]
-              except Exception:
-                  sys.exit("Telegram API request failed: " + method)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"Telegram HTTP {e.code} at {method}. 401/404: verify latest BotFather token; 409: conflicting bot connection; 429: retry later.")
+              except urllib.error.URLError as e:
+                  sys.exit(f"Telegram network error at {method}: {type(e.reason).__name__}")
+              except Exception as e:
+                  sys.exit(f"Telegram request failed at {method}: {type(e).__name__}")
           bot = api("getMe", {})
           if bot.get("username", "").lower() != "turtlesignal55_bot":
               sys.exit("Token belongs to a different bot.")
