@@ -1,0 +1,49 @@
+name: Telegram chat ID setup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reply privately with chat ID
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, time, sys
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          if not token:
+              sys.exit("TELEGRAM_BOT_TOKEN secret is missing.")
+          def api(method, payload):
+              try:
+                  req = urllib.request.Request(
+                      "https://api.telegram.org/bot" + token + "/" + method,
+                      data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      data = json.load(resp)
+                  if not data.get("ok"):
+                      raise ValueError()
+                  return data["result"]
+              except Exception:
+                  sys.exit("Telegram API request failed: " + method)
+          bot = api("getMe", {})
+          if bot.get("username", "").lower() != "turtlesignal55_bot":
+              sys.exit("Token belongs to a different bot.")
+          updates = api("getUpdates", {"timeout": 0, "limit": 100, "allowed_updates": ["message"]})
+          chats = set()
+          for update in updates:
+              message = update.get("message", {})
+              chat = message.get("chat", {})
+              command = message.get("text", "").strip().split()
+              if chat.get("type") == "private" and command and command[0].split("@")[0] in ("/start", "/id") and 0 <= time.time() - message.get("date", 0) <= 3600:
+                  chats.add(chat["id"])
+          if not chats:
+              sys.exit("No recent private /start or /id message. Send /id to your bot and run again.")
+          for chat in chats:
+              api("sendMessage", {"chat_id": chat, "text": "텔레그램 연결 설정\n내 채팅 ID: " + str(chat) + "\nGitHub Secret 이름: TELEGRAM_CHAT_ID\nSecret 값에는 위 숫자만 입력하세요."})
+          print("Chat ID reply sent privately. No chat IDs or tokens printed.")
+          PY
