@@ -1,5 +1,5 @@
 """Scheduled Telegram alert bot. Public market data only; never places orders."""
-import base64, datetime as dt, hashlib, json, math, os, pathlib, sys, urllib.parse, urllib.request, time
+import base64, datetime as dt, hashlib, json, math, os, pathlib, sys, urllib.parse, urllib.request, time, re
 KST=dt.timezone(dt.timedelta(hours=9))
 def day(): return dt.datetime.now(dt.timezone.utc).date().isoformat()
 def clock(): return dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
@@ -77,7 +77,9 @@ def command(text,state,levels,prices,send):
 def fresh_state():return {"offset":0,"positions":{},"signals":{}}
 def main():
     from cryptography.fernet import Fernet
-    token=os.environ.get("TELEGRAM_BOT_TOKEN","").strip()
+    candidates=set(re.findall(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])",os.environ.get("TELEGRAM_BOT_TOKEN","")))
+    if len(candidates)!=1:raise RuntimeError("No unique complete Telegram bot token found.")
+    token=candidates.pop()
     owner=int(os.environ.get("TELEGRAM_CHAT_ID","0"))
     if not token or owner<=0:raise RuntimeError("Configure both private Telegram secrets.")
     cipher=Fernet(base64.urlsafe_b64encode(hashlib.sha256(("turtle-state-v1:"+token).encode()).digest()))
