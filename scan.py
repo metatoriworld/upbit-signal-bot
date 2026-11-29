@@ -15,13 +15,13 @@ prices={}
 for start in range(0,len(markets),70):
  for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t["trade_price"]
  time.sleep(.3)
-today=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=9)).date().isoformat()
+today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 results=[];errors=[]
 from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
-  prior=c[1:] if c and c[0]["candle_date_time_kst"][:10]==today else c
+  prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
   if len(prior)<56:return None
   high=max(x["high_price"] for x in prior[:55])
   low20=min(x["low_price"] for x in prior[:20])
@@ -37,5 +37,5 @@ with ThreadPoolExecutor(max_workers=4) as pool:
   if isinstance(value,dict):results.append(value)
   elif isinstance(value,tuple):errors.append(value[1])
 if len(results)<max(5,len(markets)//3):raise RuntimeError("Too few results, refusing to overwrite valid data: "+str(errors[:5]))
-with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
+with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
 print("Scanned",len(results),"of",len(markets),"errors",len(errors))
