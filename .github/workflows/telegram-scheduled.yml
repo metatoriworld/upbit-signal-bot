@@ -1,0 +1,62 @@
+name: Turtle Telegram scheduled alerts
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scheduled_alert.py"
+      - ".github/workflows/telegram-scheduled.yml"
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      initialize:
+        description: "First start only (no previous positions to recover)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: turtle-telegram-scheduled
+  cancel-in-progress: false
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strategy tests
+        run: python3 scheduled_alert.py --self-test
+      - name: Check configuration
+        id: config
+        if: github.event_name != 'push'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Telegram secrets are not configured; no messages sent."
+          fi
+      - uses: actions/cache/restore@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          path: .alert-cache/state.enc
+          key: turtle-alert-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: turtle-alert-v1-
+      - name: Install encryption dependency
+        if: steps.config.outputs.ready == 'true'
+        run: python3 -m pip install cryptography
+      - name: Poll market and Telegram
+        id: poll
+        if: steps.config.outputs.ready == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INITIALIZE: ${{ inputs.initialize }}
+        run: python3 scheduled_alert.py
+      - uses: actions/cache/save@v4
+        if: steps.poll.outputs.changed == 'true'
+        with:
+          path: .alert-cache/state.enc
+          key: turtle-alert-v1-${{ github.run_id }}-${{ github.run_attempt }}
