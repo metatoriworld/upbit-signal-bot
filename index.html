@@ -24,7 +24,7 @@ function analyzeCoin(x){
  const stop=price-2*atr;
  const status=x.state==='break'?'55일 돌파 조건 충족':x.state==='near'?'55일 돌파 임박 (매수 신호 아님)':'55일 돌파 조건 미충족';
  const risk=stop>0?((price-stop)/price*100).toFixed(2)+'%':'손절가 0원 이하';
- $('analysis').textContent='[자동 매수 분석]\n'+x.name+' ('+x.market+')\\n현재가: '+fmt(price)+'원\\n55일 돌파 기준: '+fmt(high)+'원\\n판정: '+status+'\\nATR(20): '+fmt(atr)+'원\\n현재가를 가정 매수가로 계산한 초기 손절가: '+fmt(stop)+'원\\n예상 가격 하락폭: '+risk+'\\n직전 20일 최저가: '+fmt(low)+'원\\n\\n※ 실제 매수 후에는 아래 계산기에 실제 체결가를 입력하세요. 20일 최저가는 초기 손절가와 별개이며, 실제 보유 시 청산 기준은 매일 갱신해야 합니다.';
+ $('analysis').textContent='[자동 매수 분석]\n'+x.name+' ('+x.market+')\n현재가: '+fmt(price)+'원\n55일 돌파 기준: '+fmt(high)+'원\n판정: '+status+'\nATR(20): '+fmt(atr)+'원\n현재가를 가정 매수가로 계산한 초기 손절가: '+fmt(stop)+'원\n예상 가격 하락폭: '+risk+'\n직전 20일 최저가: '+fmt(low)+'원\n\n※ 실제 매수 후에는 아래 계산기에 실제 체결가를 입력하세요. 20일 최저가는 초기 손절가와 별개이며, 실제 보유 시 청산 기준은 매일 갱신해야 합니다.';
  $('entry').value=price;
  calculate();
  $('detail').scrollIntoView({behavior:'smooth',block:'start'});
