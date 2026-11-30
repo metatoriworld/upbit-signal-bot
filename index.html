@@ -96,7 +96,7 @@ function updatePlan(){
  const riskQty=Math.max(0,Math.floor(riskBudget/(2*atr)*1e8)/1e8);
  const cashQty=Math.max(0,Math.floor(cash/(entry*(1+feeRate()))*1e8)/1e8);
  const qty=Math.min(riskQty,cashQty);
- root.textContent='초기 손절가 '+fmt(stop)+'원 · 허용 손실 '+fmt(riskBudget)+'원\n권장 최대 수량 '+fmt(qty)+'개 · 예상 매수금액 '+fmt(qty*entry)+'원 (수수료 별도)\\n※ ATR 기반 위험 한도와 남은 현금 중 더 작은 한도 적용';
+ root.textContent='초기 손절가 '+fmt(stop)+'원 · 허용 손실 '+fmt(riskBudget)+'원\n권장 최대 수량 '+fmt(qty)+'개 · 예상 매수금액 '+fmt(qty*entry)+'원 (수수료 별도)\n※ ATR 기반 위험 한도와 남은 현금 중 더 작은 한도 적용';
  $('plannedQty').value=qty>0?qty:'';
 }
 function refreshStops(){
