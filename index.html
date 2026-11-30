@@ -29,7 +29,7 @@
 .app-nav button{font-size:14px;background:#16263a;border-color:#30445f;padding:11px 5px}
 .app-nav button.active{background:#2267ae;border-color:#4595e4}
 .app-page[hidden],#tradeDetail[hidden],.panel[hidden]{display:none!important}
-.app-page{max-width:1320px;margin:auto}
+.app-page{max-width:1320px;margin:auto}#page-home>.results-panel{margin-top:14px}#page-home .mobile-list{max-height:none}#page-scanner>.details-column{position:static;max-width:900px;margin:auto;display:grid;gap:14px}#page-scanner .details-column>.panel{margin:0}#page-home .desktop-table{font-size:14px}.back-button{background:#16263a;border-color:#30445f;margin-bottom:16px}
 .page-heading h2{font-size:22px;margin:0}.page-heading p{font-size:13px;color:#9eafc8;margin:4px 0 16px}
 .hero{padding:26px}.hero h2{font-size:26px;margin:0 0 8px}.hero p{color:#a7bad3}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
@@ -193,16 +193,16 @@ $('scan').onclick=scan;
 
 (function setupNavigation(){
  const main=document.querySelector('main');
- const header=document.createElement('nav');header.className='app-nav';header.innerHTML='<button data-page="home">🏠 홈</button><button data-page="scanner">🔎 종목 검색</button><button data-page="trading">📈 트레이딩</button><button data-page="history">📒 거래 내역</button>';
+ const header=document.createElement('nav');header.className='app-nav';header.innerHTML='<button data-page="home">🏠 종목 홈</button><button data-page="scanner">🎯 매수 분석</button><button data-page="trading">📈 트레이딩</button><button data-page="history">📒 거래 내역</button>';
  main.insertBefore(header,main.children[2]);
  const home=document.createElement('section');home.id='page-home';home.className='app-page';
- home.innerHTML='<div class="panel hero"><h2>터틀 트레이딩 관리</h2><p>종목 검색부터 매수 계획, 보유 관리, 매도 기록까지 필요한 화면만 선택하세요.</p><div class="home-actions"><button data-go="scanner">🔎 종목 찾기</button><button data-go="trading">📈 트레이딩 시작</button></div></div><div class="panel"><h3>💰 내 자금 현황</h3><div id="homeSummary" class="analysis-grid"></div></div><div class="panel"><h3>보유 중인 거래</h3><div id="homePositions"></div></div>';
+ home.innerHTML='<div class="page-heading"><h2>🐢 터틀 종목 검색</h2><p>전체 종목을 살펴보고 조건에 맞는 종목을 선택하세요.</p></div><div class="panel"><h3>내 트레이딩 현황</h3><div id="homeSummary" class="analysis-grid"></div><button class="trade-list-item" data-go="trading">진행 중인 종목 관리 →</button></div>';
  const scanner=document.createElement('section');scanner.id='page-scanner';scanner.className='app-page';
  const trading=document.createElement('section');trading.id='page-trading';trading.className='app-page';
  const history=document.createElement('section');history.id='page-history';history.className='app-page';
  main.insertBefore(home,header.nextSibling);main.insertBefore(scanner,home.nextSibling);main.insertBefore(trading,scanner.nextSibling);main.insertBefore(history,trading.nextSibling);
  const scanPanel=$('scan').closest('.panel'),counters=document.querySelector('section.cards'),workspace=document.querySelector('.workspace'),account=$('capital').closest('.panel'),positionPanel=$('positions').closest('.panel'),historyPanel=$('tradeHistory').closest('.panel');
- scanner.append(scanPanel,counters,workspace);
+ const resultsPanel=workspace.querySelector('.results-panel'),detailsColumn=workspace.querySelector('.details-column');home.append(scanPanel,counters,resultsPanel);scanner.append(detailsColumn);
  trading.append(account,positionPanel);
  history.append(historyPanel);
  const tradeDetail=document.createElement('div');tradeDetail.id='tradeDetail';tradeDetail.className='panel';tradeDetail.hidden=true;trading.append(tradeDetail);
@@ -210,8 +210,8 @@ $('scan').onclick=scan;
  const tradeDetailContent=document.createElement('div');tradeDetailContent.id='tradeDetailContent';tradeDetail.append(tradeDetailContent);
  const tradeHeader=document.createElement('div');tradeHeader.className='page-heading';tradeHeader.innerHTML='<h2>트레이딩 관리</h2><p>진행 중인 종목을 선택해 손절 기준과 매도 기록을 관리합니다.</p>';
  trading.insertBefore(tradeHeader,account);
- const scannerHeader=document.createElement('div');scannerHeader.className='page-heading';scannerHeader.innerHTML='<h2>종목 검색 · 매수 분석</h2><p>조건에 맞는 종목을 찾고 매수 계획을 세우세요.</p>';
- scanner.insertBefore(scannerHeader,scanPanel);
+ const scannerHeader=document.createElement('div');scannerHeader.className='page-heading';scannerHeader.innerHTML='<button id="backToCoins" class="back-button">← 전체 종목으로</button><h2>매수 분석 · 거래 등록</h2><p>선택한 종목의 매수가, 수량, 손절가를 계산하고 실제 매수를 기록하세요.</p>';
+ scanner.insertBefore(scannerHeader,detailsColumn);scannerHeader.querySelector('#backToCoins').onclick=()=>openPage('home');
  const histHeader=document.createElement('div');histHeader.className='page-heading';histHeader.innerHTML='<h2>거래 내역</h2><p>매도 완료한 거래의 실현손익을 확인하세요.</p>';history.insertBefore(histHeader,historyPanel);
  let active='home',selectedPosition=null;
  window.openPage=function(page){active=page;for(const el of [home,scanner,trading,history])el.hidden=el.id!=='page-'+page;header.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='trading')showPosition(null);if(page==='home')renderHome();window.scrollTo({top:0,behavior:'instant'})};
@@ -219,8 +219,7 @@ $('scan').onclick=scan;
  function renderHome(){
   const summary=$('homeSummary');summary.replaceChildren();const cash=remainingCash(),realized=ledger.history.reduce((s,t)=>s+t.pnl,0);
   addMetric(summary,'시작 자금',fmt(ledger.capital)+'원');addMetric(summary,'사용 가능 현금',fmt(cash)+'원');addMetric(summary,'보유 종목',ledger.positions.length+'개');addMetric(summary,'누적 실현손익',fmt(realized)+'원',realized<0?'bad':'up');
-  const box=$('homePositions');box.replaceChildren();if(!ledger.positions.length){box.textContent='진행 중인 거래가 없습니다.';return}
-  for(const p of ledger.positions){const b=document.createElement('button');b.className='trade-list-item';b.textContent=p.name+' · '+fmt(p.qty)+'개 · 손절가 '+fmt(p.stop)+'원';b.onclick=()=>{openPage('trading');showPosition(p.id)};box.append(b)}
+  
  }
  window.showPosition=function(id){
   selectedPosition=id;
@@ -247,8 +246,8 @@ $('scan').onclick=scan;
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
  home.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
  const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderHome();if(selectedPosition&&active==='trading')showPosition(selectedPosition)};
- const originalSelectCoin=selectCoin;selectCoin=function(x){originalSelectCoin(x);if(active!=='scanner')openPage('scanner')};
+ const originalSelectCoin=selectCoin;selectCoin=function(x){if(active!=='scanner')openPage('scanner');originalSelectCoin(x)};
  const originalScan=scan;scan=async function(){await originalScan();renderHome()};
- renderPositionList();openPage('home');
+ renderPositionList();openPage('home');scan();
 })();
 </script></body></html>
