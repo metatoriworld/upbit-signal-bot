@@ -17,7 +17,7 @@ const fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
 const api='https://api.upbit.com/v1';
 let data=[],chosen=null;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function get(path){const r=await fetch(api+path,{cache:'no-store'});if(!r.ok)throw Error('업비트 HTTP '+r.status);return r.json()}
+async function get(path){let r;try{r=await fetch(api+path,{cache:'no-store'})}catch(e){throw Error('업비트 API 연결 실패 (브라우저 CORS 또는 네트워크 차단): '+e.message)}if(!r.ok)throw Error('업비트 HTTP '+r.status+' · '+path.split('?')[0]);return r.json()}
 function render(){const f=$('filter').value;const arr=data.filter(x=>f==='all'||x.state===f).sort((a,b)=>a.dist-b.dist);$('rows').replaceChildren();for(const x of arr){const tr=document.createElement('tr');for(const v of [x.name+' ('+x.market.slice(4)+')',fmt(x.price),fmt(x.high),x.dist.toFixed(2)+'%',x.state==='break'?'돌파':x.state==='near'?'임박':'대기']){const td=document.createElement('td');td.textContent=v;tr.append(td)}tr.lastChild.className=x.state==='break'?'up':x.state==='near'?'near':'';tr.onclick=()=>selectCoin(x);$('rows').append(tr)}$('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length}
 function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가: '+fmt(x.price)+'원\n55일 최고가: '+fmt(x.high)+'원\nATR(20): '+fmt(x.n)+'원\n20일 최저가: '+fmt(x.low20)+'원\n검색 시각: '+x.checked;$('atr').value=x.n;$('chart').disabled=false;calculate()}
 $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='+encodeURIComponent('CRIX.UPBIT.'+chosen.market),'_blank','noopener,noreferrer')};
@@ -28,10 +28,10 @@ async function scan(){
  $('scan').disabled=true;data=[];chosen=null;$('chart').disabled=true;$('detail').textContent='조회 중';render();
  let errors=0,done=0;
  try{
-  const markets=(await get('/market/all?is_details=false')).filter(x=>x.market.startsWith('KRW-'));
+  $('status').textContent='1단계: 업비트 마켓 목록 연결 중';const markets=(await get('/market/all?is_details=false')).filter(x=>x.market.startsWith('KRW-'));
   const prices=new Map();
-  for(let i=0;i<markets.length;i+=70){const group=markets.slice(i,i+70);const ticks=await get('/ticker?markets='+encodeURIComponent(group.map(x=>x.market).join(',')));for(const t of ticks)prices.set(t.market,t.trade_price);await pause(250)}
-  const today=new Date().toISOString().slice(0,10);
+  $('status').textContent='2단계: 현재가 조회 중';for(let i=0;i<markets.length;i+=70){const group=markets.slice(i,i+70);const ticks=await get('/ticker?markets='+encodeURIComponent(group.map(x=>x.market).join(',')));for(const t of ticks)prices.set(t.market,t.trade_price);await pause(250)}
+  $('status').textContent='3단계: 55일 일봉 분석 중';const today=new Date().toISOString().slice(0,10);
   for(const m of markets){
    try{
     const candles=await get('/candles/days?market='+encodeURIComponent(m.market)+'&count=80');
@@ -49,7 +49,7 @@ async function scan(){
    await pause(140);
   }
   render();$('status').textContent='검색 완료 · '+new Date().toLocaleString('ko-KR')+' · '+data.length+'종목 · 오류/자료부족 '+errors+'종목'+(errors?' (일부 결과 누락)':'');
- }catch(e){$('status').textContent='조회 실패: '+e.message+' · 업비트 API 접근이나 호출 제한을 확인하세요.'}
+ }catch(e){$('status').textContent='조회 실패: '+e.message+' · 이 오류 문구를 알려주세요.'}
  finally{$('scan').disabled=false}
 }
 $('scan').onclick=scan;
