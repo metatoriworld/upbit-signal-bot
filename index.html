@@ -28,13 +28,13 @@
 <h1>🐢 TURTLE SCANNER</h1><p class="sub">업비트 KRW 전체 종목 · 55일 신고가 돌파 · ATR(20)</p>
 <div class="panel"><button id="scan">🔎 지금 전체 종목 검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
 <section class="cards"><div class="panel">돌파<b id="break">0</b></div><div class="panel">임박 3% 이내<b id="near">0</b></div><div class="panel">검색 완료<b id="done">0</b></div></section>
-<div class="workspace"><div class="panel results-panel"><h3>📊 종목 검색 결과</h3><div class="filter-line"><label for="filter">보기</label><select id="filter"><option value="break">55일 돌파</option><option value="near">돌파 임박</option><option value="all">전체</option></select></div><input id="searchCoin" type="search" placeholder="🔎 코인 이름 또는 심볼 검색" aria-label="코인 검색"><p class="section-hint">종목을 선택하면 오른쪽 또는 아래에 상세 정보가 표시됩니다.</p><div class="mobile-list" id="mobileRows"></div><div style="overflow-x:auto"><table class="desktop-table"><thead><tr><th>종목</th><th>현재가</th><th>55일 최고</th><th>차이</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table></div></div>
-<div class="details-column"><div class="panel" id="selectedPanel"><h3>🎯 선택한 종목</h3><div id="detail" class="muted">왼쪽 목록에서 종목을 선택하세요.</div><div class="line action-buttons"><button id="chart" disabled>업비트 차트 열기</button><button id="analyzeBtn" disabled>매수 분석하기</button></div><div id="analysis" class="analysis muted" style="margin-top:14px">종목을 선택한 다음 매수 분석하기를 눌러주세요.</div></div>
+<div class="panel"><h3>💰 트레이딩 자금 관리</h3><div class="grid"><div><label for="capital">초기 운용자금 (원)</label><input id="capital" type="number" min="0" step="any" placeholder="예: 10000000"></div><div><label for="riskPct">거래당 위험 비율 (%)</label><input id="riskPct" type="number" min="0.01" max="100" step="0.1" value="1"></div></div><p><button id="saveSettings">자금 설정 저장</button></p><div id="accountSummary" class="analysis-grid"></div><small>자금과 거래 기록은 현재 브라우저에 저장됩니다. 다른 기기와 자동 동기화되지 않습니다.</small></div><div class="workspace"><div class="panel results-panel"><h3>📊 종목 검색 결과</h3><div class="filter-line"><label for="filter">보기</label><select id="filter"><option value="break">55일 돌파</option><option value="near">돌파 임박</option><option value="all">전체</option></select></div><input id="searchCoin" type="search" placeholder="🔎 코인 이름 또는 심볼 검색" aria-label="코인 검색"><p class="section-hint">종목을 선택하면 오른쪽 또는 아래에 상세 정보가 표시됩니다.</p><div class="mobile-list" id="mobileRows"></div><div style="overflow-x:auto"><table class="desktop-table"><thead><tr><th>종목</th><th>현재가</th><th>55일 최고</th><th>차이</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="details-column"><div class="panel" id="selectedPanel"><h3>🎯 선택한 종목</h3><div id="detail" class="muted">왼쪽 목록에서 종목을 선택하세요.</div><div class="line action-buttons"><button id="chart" disabled>업비트 차트 열기</button><button id="analyzeBtn" disabled>매수 분석하기</button></div><div class="panel" style="margin-top:12px;background:#0b1728"><h3>매수 계획 · 거래 등록</h3><div class="grid"><div><label for="plannedPrice">실제/예상 매수가</label><input id="plannedPrice" type="number" min="0" step="any" placeholder="매수가"></div><div><label for="plannedQty">매수 수량</label><input id="plannedQty" type="number" min="0" step="any" placeholder="자동 계산"></div></div><div id="planSummary" class="analysis-note" style="margin:10px 0">종목을 선택하면 매수 가능 수량을 계산합니다.</div><div class="line"><button id="planBtn" disabled>매수 수량 계산</button><button id="buyBtn" disabled>실제 매수 등록</button></div></div><div id="analysis" class="analysis muted" style="margin-top:14px">종목을 선택한 다음 매수 분석하기를 눌러주세요.</div></div>
 <div class="panel calculator-panel"><h3>🧮 ATR 초기 손절가 계산기</h3><p class="muted">매수가와 ATR을 직접 입력하면 계산합니다. 실제 주문은 실행하지 않습니다.</p><div class="grid"><div><label for="entry">실제 매수가 (원)</label><input id="entry" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 1691"></div><div><label for="atr">ATR(20) (원)</label><input id="atr" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 114.05"></div></div><p><button id="calculate">손절가 계산</button></p><div id="calcResult" class="result">매수가와 ATR을 입력하세요.</div><small>초기 손절가 = 매수가 − (ATR × 2). 20일 최저가를 청산 기준에 반영하려면 별도로 확인해야 합니다.</small></div></div></div>
-<p class="muted"><small>신호는 현재가와 마지막 수집 시점의 55일 기준값을 비교합니다. 기준값은 주기적으로 갱신되므로 지연될 수 있습니다. 업비트 UTC 일봉은 한국시간 오전 9시 갱신됩니다. 매수 추천이나 수익 보장은 아닙니다.</small></p>
+<div class="panel"><h3>📌 보유 종목 · 추적 손절</h3><p class="section-hint">조회할 때마다 새 일봉 기준의 20일 최저가를 확인하고 손절 기준을 상향 조정합니다. 실제 업비트 주문은 직접 변경해야 합니다.</p><div id="positions"></div></div><div class="panel"><h3>📒 매도 기록</h3><div id="tradeHistory" class="muted">매도 기록이 없습니다.</div></div><p class="muted"><small>신호는 현재가와 마지막 수집 시점의 55일 기준값을 비교합니다. 기준값은 주기적으로 갱신되므로 지연될 수 있습니다. 업비트 UTC 일봉은 한국시간 오전 9시 갱신됩니다. 매수 추천이나 수익 보장은 아닙니다.</small></p>
 </main><script>
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
-let data=[],chosen=null,ws=null,updated='';
+let data=[],chosen=null,ws=null,updated='',levelsDay='';
 function render(){
  const f=$('filter').value,q=($('searchCoin').value||'').trim().toLowerCase(),arr=data.filter(x=>(f==='all'||x.state===f)&&(!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q))).sort((a,b)=>a.dist-b.dist);
  $('rows').replaceChildren();$('mobileRows').replaceChildren();
@@ -55,7 +55,7 @@ function render(){
  if(!arr.length){$('mobileRows').textContent='조건에 해당하는 종목이 없습니다.'}
  $('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length
 }
-function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
+function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
 function analyzeCoin(x){
  selectCoin(x);
  const price=Number(x.price),high=Number(x.high),atr=Number(x.n),low=Number(x.low20);
@@ -72,22 +72,97 @@ function analyzeCoin(x){
  for(const [label,value,cls] of metrics){const item=document.createElement('div');item.className='metric';const caption=document.createElement('small');caption.textContent=label;const val=document.createElement('b');val.className=cls;val.textContent=value;item.append(caption,val);grid.append(item)}
  root.append(grid);
  const note=document.createElement('div');note.className='analysis-note';note.textContent='현재가를 가정 매수가로 사용한 계산입니다. 실제 체결가는 아래 계산기에서 수정하세요. 20일 최저가는 참고값이며 보유 중 청산 기준은 별도로 갱신해야 합니다.';root.append(note);
- $('entry').value=price;calculate();
+ $('entry').value=price;calculate();updatePlan();
  if(window.innerWidth<900)root.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 $('analyzeBtn').onclick=()=>{if(chosen)analyzeCoin(chosen)};
 $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='+encodeURIComponent('CRIX.UPBIT.'+chosen.market),'_blank','noopener,noreferrer')};
 function calculate(){const e=Number($('entry').value),a=Number($('atr').value);$('calcResult').textContent=$('entry').value&&$('atr').value&&Number.isFinite(e)&&Number.isFinite(a)&&e>0&&a>=0?'초기 손절가: '+fmt(e-2*a)+'원':'매수가(양수)와 ATR(0 이상)을 입력하세요.'}
 $('calculate').onclick=calculate;$('filter').onchange=render;$('searchCoin').oninput=render;
-function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();if(chosen){$('detail').textContent=chosen.name+' ('+chosen.market+')\n현재가: '+fmt(chosen.price)+'원\n55일 최고가: '+fmt(chosen.high)+'원\nATR(20): '+fmt(chosen.n)+'원\n20일 최저가: '+fmt(chosen.low20)+'원\n기준 데이터: '+updated}}}
+function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();renderLedger();if(chosen){$('detail').textContent=chosen.name+' ('+chosen.market+')\n현재가: '+fmt(chosen.price)+'원\n55일 최고가: '+fmt(chosen.high)+'원\nATR(20): '+fmt(chosen.n)+'원\n20일 최저가: '+fmt(chosen.low20)+'원\n기준 데이터: '+updated}}}
+
+const STORE='turtle-trade-ledger-v1';
+function loadLedger(){try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');return {capital:Number(x.capital)||0,risk:Number(x.risk)||1,positions:Array.isArray(x.positions)?x.positions:[],history:Array.isArray(x.history)?x.history:[]}}catch(e){return {capital:0,risk:1,positions:[],history:[]}}}
+let ledger=loadLedger();
+function saveLedger(){try{localStorage.setItem(STORE,JSON.stringify(ledger))}catch(e){alert('브라우저 저장에 실패했습니다. 저장 공간을 확인하세요.')}}
+function feeRate(){return .0005}
+function remainingCash(){const spent=ledger.positions.reduce((s,p)=>s+p.entry*p.qty*(1+feeRate()),0);const proceeds=ledger.history.reduce((s,t)=>s+t.proceeds,0);const historicalCost=ledger.history.reduce((s,t)=>s+t.cost,0);return ledger.capital-spent+proceeds-historicalCost}
+function addMetric(root,label,value,cls=''){const el=document.createElement('div');el.className='metric';const small=document.createElement('small');small.textContent=label;const b=document.createElement('b');b.textContent=value;b.className=cls;el.append(small,b);root.append(el)}
+function updatePlan(){
+ const root=$('planSummary');if(!chosen){root.textContent='종목을 먼저 선택하세요.';return}
+ const entry=Number($('plannedPrice').value),atr=Number(chosen.n),cash=remainingCash();
+ if(!Number.isFinite(entry)||entry<=0||!Number.isFinite(atr)||atr<=0){root.textContent='매수가와 ATR이 올바르지 않습니다.';return}
+ const stop=entry-2*atr,riskBudget=ledger.capital*ledger.risk/100;
+ const riskQty=Math.max(0,Math.floor(riskBudget/(2*atr)*1e8)/1e8);
+ const cashQty=Math.max(0,Math.floor(cash/(entry*(1+feeRate()))*1e8)/1e8);
+ const qty=Math.min(riskQty,cashQty);
+ root.textContent='초기 손절가 '+fmt(stop)+'원 · 허용 손실 '+fmt(riskBudget)+'원\n권장 최대 수량 '+fmt(qty)+'개 · 예상 매수금액 '+fmt(qty*entry)+'원 (수수료 별도)\\n※ ATR 기반 위험 한도와 남은 현금 중 더 작은 한도 적용';
+ $('plannedQty').value=qty>0?qty:'';
+}
+function refreshStops(){
+ let changed=false;
+ for(const p of ledger.positions){
+  const x=data.find(v=>v.market===p.market);
+  if(!x||!levelsDay||!Number.isFinite(Number(x.low20)))continue;
+  if(!p.lastDay||levelsDay>p.lastDay){const next=Math.max(Number(p.stop),Number(p.initialStop),Number(x.low20));if(next>p.stop){p.stop=next;changed=true}p.lastDay=levelsDay;changed=true}
+ }
+ if(changed)saveLedger()
+}
+function renderLedger(){
+ const cash=remainingCash(),floating=ledger.positions.reduce((s,p)=>{const x=data.find(v=>v.market===p.market);return s+(x?x.price-p.entry:p.lastPrice-p.entry)*p.qty},0);
+ const realized=ledger.history.reduce((s,t)=>s+t.pnl,0);
+ const summary=$('accountSummary');summary.replaceChildren();
+ addMetric(summary,'운용 시작 자금',fmt(ledger.capital)+'원');addMetric(summary,'사용 가능 현금',fmt(cash)+'원',cash<0?'bad':'');addMetric(summary,'보유 종목',ledger.positions.length+'개');addMetric(summary,'실현 손익',fmt(realized)+'원',realized<0?'bad':'up');addMetric(summary,'평가 손익 (수수료 전)',fmt(floating)+'원',floating<0?'bad':'up');addMetric(summary,'실현 수익률',ledger.capital?((realized/ledger.capital)*100).toFixed(2)+'%':'—');
+ const box=$('positions');box.replaceChildren();
+ if(!ledger.positions.length){box.textContent='등록된 보유 종목이 없습니다.'}
+ for(const p of ledger.positions){
+  const x=data.find(v=>v.market===p.market),current=x?x.price:p.lastPrice;
+  const wrap=document.createElement('div');wrap.className='metric';wrap.style.marginTop='10px';
+  const title=document.createElement('h3');title.textContent=p.name+' ('+p.market+')';wrap.append(title);
+  const info=document.createElement('div');info.className='analysis-grid';
+  for(const [label,val,cls] of [['매수가',fmt(p.entry)+'원',''],['수량',fmt(p.qty),''],['현재가',fmt(current)+'원',''],['현재 손절가',fmt(p.stop)+'원','bad'],['초기 손절가',fmt(p.initialStop)+'원',''],['평가 손익',fmt((current-p.entry)*p.qty)+'원',(current-p.entry)<0?'bad':'up']])addMetric(info,label,val,cls);
+  wrap.append(info);
+  const note=document.createElement('p');note.className='analysis-note';note.textContent='손절 기준 갱신일: '+(p.lastDay||'미확인')+' · 업비트 손절 주문은 자동 변경되지 않습니다.';wrap.append(note);
+  const actions=document.createElement('div');actions.className='line';
+  const sellPrice=document.createElement('input');sellPrice.type='number';sellPrice.min='0';sellPrice.step='any';sellPrice.value=current;sellPrice.setAttribute('aria-label','실제 매도가');sellPrice.style.flex='1';sellPrice.style.width='130px';
+  const sell=document.createElement('button');sell.textContent='전량 매도 기록';sell.onclick=()=>{
+   const price=Number(sellPrice.value);if(!Number.isFinite(price)||price<=0){alert('실제 체결된 매도가를 입력하세요.');return}
+   if(!confirm(p.name+' 전량 매도를 기록할까요? 업비트 주문은 실행되지 않습니다.'))return;
+   const cost=p.entry*p.qty*(1+feeRate()),proceeds=price*p.qty*(1-feeRate());
+   ledger.history.unshift({market:p.market,name:p.name,entry:p.entry,exit:price,qty:p.qty,cost,proceeds,pnl:proceeds-cost,date:new Date().toLocaleString('ko-KR')});
+   ledger.positions=ledger.positions.filter(v=>v.id!==p.id);saveLedger();renderLedger();updatePlan()
+  };
+  actions.append(sellPrice,sell);wrap.append(actions);box.append(wrap)
+ }
+ const history=$('tradeHistory');history.replaceChildren();
+ if(!ledger.history.length){history.textContent='매도 기록이 없습니다.'}
+ for(const t of ledger.history.slice(0,40)){const item=document.createElement('div');item.className='metric';item.style.marginTop='8px';item.textContent=t.date+' · '+t.name+' · 매수 '+fmt(t.entry)+'원 → 매도 '+fmt(t.exit)+'원 · '+fmt(t.qty)+'개 · 실현 '+fmt(t.pnl)+'원 ('+(t.cost?t.pnl/t.cost*100:0).toFixed(2)+'%)';history.append(item)}
+}
+$('capital').value=ledger.capital||'';$('riskPct').value=ledger.risk;
+$('saveSettings').onclick=()=>{const c=Number($('capital').value),risk=Number($('riskPct').value);if(!Number.isFinite(c)||c<=0||!Number.isFinite(risk)||risk<=0||risk>100){alert('운용자금과 위험 비율을 확인하세요.');return}if(ledger.positions.length||ledger.history.length){if(!confirm('거래 기록이 있는 상태에서 초기 자금을 변경하면 잔고와 수익률도 바뀝니다. 계속할까요?'))return}ledger.capital=c;ledger.risk=risk;saveLedger();renderLedger();updatePlan()};
+$('planBtn').onclick=updatePlan;$('plannedPrice').oninput=updatePlan;
+$('buyBtn').onclick=()=>{
+ if(!chosen||ledger.capital<=0){alert('먼저 투자금을 설정하고 종목을 선택하세요.');return}
+ const entry=Number($('plannedPrice').value),qty=Number($('plannedQty').value),atr=Number(chosen.n);
+ if(![entry,qty,atr].every(Number.isFinite)||entry<=0||qty<=0||atr<=0){alert('매수가·수량·ATR을 확인하세요.');return}
+ const cost=entry*qty*(1+feeRate()),cash=remainingCash(),risk=qty*2*atr;
+ if(cost>cash+0.000001){alert('남은 현금을 초과합니다.');return}
+ if(risk>ledger.capital*ledger.risk/100+0.000001){if(!confirm('설정한 거래당 위험 한도를 초과합니다. 그래도 기록할까요?'))return}
+ if(!confirm(chosen.name+' '+fmt(qty)+'개, '+fmt(entry)+'원에 실제 매수한 거래를 기록할까요?'))return;
+ const initialStop=entry-2*atr;
+ ledger.positions.push({id:Date.now()+'-'+Math.random(),market:chosen.market,name:chosen.name,entry,qty,initialStop,stop:initialStop,lastDay:'',lastPrice:chosen.price,date:new Date().toLocaleString('ko-KR')});
+ saveLedger();refreshStops();renderLedger();updatePlan();$('positions').scrollIntoView({behavior:'smooth',block:'start'})
+};
+renderLedger();
+
 async function scan(){
  $('scan').disabled=true;$('status').textContent='55일 기준 데이터 불러오는 중';
  try{
-  if(ws){ws.close();ws=null} $('chart').disabled=true;$('analyzeBtn').disabled=true;chosen=null;$('analysis').textContent='종목을 선택한 다음 매수 분석하기를 눌러주세요.'
+  if(ws){ws.close();ws=null} $('chart').disabled=true;$('analyzeBtn').disabled=true;chosen=null;$('planBtn').disabled=true;$('buyBtn').disabled=true;$('analysis').textContent='종목을 선택한 다음 매수 분석하기를 눌러주세요.'
   const r=await fetch('./data.json?refresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('기준 데이터 HTTP '+r.status);
   const d=await r.json();if(!Array.isArray(d.results)||!d.results.length)throw Error('기준 데이터 없음');
-  updated=new Date(d.updated_at).toLocaleString('ko-KR');
-  data=d.results.map(x=>({...x}));render();
+  updated=new Date(d.updated_at).toLocaleString('ko-KR');levelsDay=d.levels_day||'';
+  data=d.results.map(x=>({...x}));refreshStops();render();renderLedger();
   $('status').textContent='기준 데이터 '+updated+' · 업비트 현재가 연결 중';
   ws=new WebSocket('wss://api.upbit.com/websocket/v1');
   ws.binaryType='arraybuffer';
