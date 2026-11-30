@@ -10,47 +10,33 @@
 <div class="panel"><div class="line"><label for="filter">보기</label><select id="filter"><option value="break">55일 돌파</option><option value="near">돌파 임박</option><option value="all">전체</option></select></div><div style="overflow-x:auto"><table><thead><tr><th>종목</th><th>현재가</th><th>55일 최고</th><th>차이</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 <div class="panel"><h3>선택한 종목</h3><div id="detail" class="muted">검색 후 종목을 누르면 ATR과 20일 최저가를 볼 수 있습니다.</div><p><button id="chart" disabled>업비트 차트 열기</button></p></div>
 <div class="panel"><h3>🧮 ATR 초기 손절가 계산기</h3><p class="muted">매수가와 ATR을 직접 입력하면 계산합니다. 실제 주문은 실행하지 않습니다.</p><div class="grid"><div><label for="entry">실제 매수가 (원)</label><input id="entry" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 1691"></div><div><label for="atr">ATR(20) (원)</label><input id="atr" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 114.05"></div></div><p><button id="calculate">손절가 계산</button></p><div id="calcResult" class="result">매수가와 ATR을 입력하세요.</div><small>초기 손절가 = 매수가 − (ATR × 2). 20일 최저가를 청산 기준에 반영하려면 별도로 확인해야 합니다.</small></div>
-<p class="muted"><small>신호는 검색 시점의 현재가와 직전 완료된 업비트 UTC 일봉을 비교합니다(한국시간 오전 9시 갱신). API 오류·호출 제한·검색 중 가격 변동이 있을 수 있습니다. 매수 추천이나 수익 보장은 아닙니다.</small></p>
+<p class="muted"><small>신호는 현재가와 마지막 수집 시점의 55일 기준값을 비교합니다. 기준값은 주기적으로 갱신되므로 지연될 수 있습니다. 업비트 UTC 일봉은 한국시간 오전 9시 갱신됩니다. 매수 추천이나 수익 보장은 아닙니다.</small></p>
 </main><script>
-const $=id=>document.getElementById(id);
-const fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
-const api='https://api.upbit.com/v1';
-let data=[],chosen=null;
-const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function get(path){let r;try{r=await fetch(api+path,{cache:'no-store'})}catch(e){throw Error('업비트 API 연결 실패 (브라우저 CORS 또는 네트워크 차단): '+e.message)}if(!r.ok)throw Error('업비트 HTTP '+r.status+' · '+path.split('?')[0]);return r.json()}
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
+let data=[],chosen=null,ws=null,updated='';
 function render(){const f=$('filter').value;const arr=data.filter(x=>f==='all'||x.state===f).sort((a,b)=>a.dist-b.dist);$('rows').replaceChildren();for(const x of arr){const tr=document.createElement('tr');for(const v of [x.name+' ('+x.market.slice(4)+')',fmt(x.price),fmt(x.high),x.dist.toFixed(2)+'%',x.state==='break'?'돌파':x.state==='near'?'임박':'대기']){const td=document.createElement('td');td.textContent=v;tr.append(td)}tr.lastChild.className=x.state==='break'?'up':x.state==='near'?'near':'';tr.onclick=()=>selectCoin(x);$('rows').append(tr)}$('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length}
-function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가: '+fmt(x.price)+'원\n55일 최고가: '+fmt(x.high)+'원\nATR(20): '+fmt(x.n)+'원\n20일 최저가: '+fmt(x.low20)+'원\n검색 시각: '+x.checked;$('atr').value=x.n;$('chart').disabled=false;calculate()}
+function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가: '+fmt(x.price)+'원\n55일 최고가: '+fmt(x.high)+'원\nATR(20): '+fmt(x.n)+'원\n20일 최저가: '+fmt(x.low20)+'원\n기준 데이터: '+updated;$('atr').value=x.n;$('chart').disabled=false;calculate()}
 $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='+encodeURIComponent('CRIX.UPBIT.'+chosen.market),'_blank','noopener,noreferrer')};
 function calculate(){const e=Number($('entry').value),a=Number($('atr').value);$('calcResult').textContent=$('entry').value&&$('atr').value&&Number.isFinite(e)&&Number.isFinite(a)&&e>0&&a>=0?'초기 손절가: '+fmt(e-2*a)+'원':'매수가(양수)와 ATR(0 이상)을 입력하세요.'}
-$('calculate').onclick=calculate;
-$('filter').onchange=render;
-async function fallback(reason){try{const r=await fetch('./data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('저장 데이터 HTTP '+r.status);const d=await r.json();data=(d.results||[]).map(x=>({...x,checked:'저장 데이터 '+d.updated_at}));render();$('status').textContent='⚠ 직접 API 연결 실패 ('+reason+'). 대신 마지막 저장 데이터 표시: '+new Date(d.updated_at).toLocaleString('ko-KR')+' · '+data.length+'종목. 현재 시세가 아니므로 돌파 여부를 매수 신호로 사용하지 마세요.';$('detail').textContent='저장 데이터로 표시 중입니다. 종목을 누르면 ATR과 20일 최저가를 확인할 수 있습니다.'}catch(e){$('status').textContent='실시간 API 연결 및 저장 데이터 조회 모두 실패: '+e.message}}
+$('calculate').onclick=calculate;$('filter').onchange=render;
+function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();if(chosen)selectCoin(chosen)}}
 async function scan(){
- $('scan').disabled=true;data=[];chosen=null;$('chart').disabled=true;$('detail').textContent='조회 중';render();
- let errors=0,done=0;
+ $('scan').disabled=true;$('status').textContent='55일 기준 데이터 불러오는 중';
  try{
-  $('status').textContent='1단계: 업비트 마켓 목록 연결 중';const markets=(await get('/market/all?is_details=false')).filter(x=>x.market.startsWith('KRW-'));
-  const prices=new Map();
-  $('status').textContent='2단계: 현재가 조회 중';for(let i=0;i<markets.length;i+=70){const group=markets.slice(i,i+70);const ticks=await get('/ticker?markets='+encodeURIComponent(group.map(x=>x.market).join(',')));for(const t of ticks)prices.set(t.market,t.trade_price);await pause(250)}
-  $('status').textContent='3단계: 55일 일봉 분석 중';const today=new Date().toISOString().slice(0,10);
-  for(const m of markets){
-   try{
-    const candles=await get('/candles/days?market='+encodeURIComponent(m.market)+'&count=80');
-    const prior=candles.filter(x=>x.candle_date_time_utc.slice(0,10)<today);
-    if(prior.length<56)throw Error('일봉 부족');
-    const price=prices.get(m.market);if(!Number.isFinite(price))throw Error('현재가 없음');
-    const high=Math.max(...prior.slice(0,55).map(x=>x.high_price));
-    const low20=Math.min(...prior.slice(0,20).map(x=>x.low_price));
-    const n=prior.slice(0,20).reduce((sum,x,i)=>sum+Math.max(x.high_price-x.low_price,Math.abs(x.high_price-prior[i+1].trade_price),Math.abs(x.low_price-prior[i+1].trade_price)),0)/20;
-    const dist=(high-price)/high*100;
-    data.push({market:m.market,name:m.korean_name,price,high,low20,n,dist,state:price>high?'break':dist>=0&&dist<=3?'near':'wait',checked:new Date().toLocaleTimeString('ko-KR')});
-   }catch(e){errors++}
-   done++;
-   if(done%10===0||done===markets.length){$('status').textContent='검색 중 '+done+' / '+markets.length+'종목 · 오류/자료부족 '+errors+'종목';render()}
-   await pause(140);
-  }
-  render();$('status').textContent='검색 완료 · '+new Date().toLocaleString('ko-KR')+' · '+data.length+'종목 · 오류/자료부족 '+errors+'종목'+(errors?' (일부 결과 누락)':'');
- }catch(e){$('status').textContent='조회 실패: '+e.message+' · 이 오류 문구를 알려주세요.'}
+  if(ws){ws.close();ws=null}
+  const r=await fetch('./data.json?refresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('기준 데이터 HTTP '+r.status);
+  const d=await r.json();if(!Array.isArray(d.results)||!d.results.length)throw Error('기준 데이터 없음');
+  updated=new Date(d.updated_at).toLocaleString('ko-KR');
+  data=d.results.map(x=>({...x}));render();
+  $('status').textContent='기준 데이터 '+updated+' · 업비트 현재가 연결 중';
+  ws=new WebSocket('wss://api.upbit.com/websocket/v1');
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{ws.send(JSON.stringify([{ticket:'turtle-'+Date.now()},{type:'ticker',codes:data.map(x=>x.market),isOnlyRealtime:false},{format:'DEFAULT'}]));$('status').textContent='업비트 실시간 시세 연결됨 · 55일 기준 '+updated+' · '+data.length+'종목'};
+  let pending=[],timer=0;
+  ws.onmessage=async event=>{try{let raw=event.data;if(raw instanceof ArrayBuffer)raw=new TextDecoder().decode(raw);else if(raw instanceof Blob)raw=await raw.text();const tick=JSON.parse(raw);pending.push(tick);if(!timer)timer=setTimeout(()=>{updatePrices(pending);pending=[];timer=0},800)}catch(e){}};
+  ws.onerror=()=>{$('status').textContent='시세 WebSocket 연결 오류 · 기준 데이터 '+updated+'만 표시 중'};
+  ws.onclose=()=>{if(ws&&ws.readyState===WebSocket.CLOSED)$('status').textContent='실시간 연결 종료 · 검색 버튼으로 다시 연결하세요. 기준 데이터 '+updated};
+ }catch(e){$('status').textContent='기준 데이터 조회 실패: '+e.message}
  finally{$('scan').disabled=false}
 }
 $('scan').onclick=scan;
