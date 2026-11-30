@@ -1,4 +1,6 @@
 # Turtle Telegram worker
+For the requested GitHub scheduled-alert setup, use [README.md](README.md). The instructions below apply only to the older, separate always-on worker. Never run both workers with the same bot token.
+
 The existing GitHub Pages scanner is unchanged. This separate worker requires a continuously running host; GitHub Pages and scheduled Actions cannot guarantee real-time monitoring.
 
 1. Create a bot with @BotFather and send it /start in a private chat.

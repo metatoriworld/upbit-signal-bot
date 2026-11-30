@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.alert-cache/
+state/
+*.sqlite3
+.env
+.env.*

@@ -3,7 +3,13 @@ on:
   push:
     paths:
       - telegram_bot.py
+      - scheduled_alert.py
+      - turtle_market.py
+      - alert_state.py
+      - requirements-alert.txt
+      - tests/**
       - .github/workflows/bot-test.yml
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,3 +23,5 @@ jobs:
           python-version: '3.12'
       - run: python -m py_compile telegram_bot.py
       - run: python telegram_bot.py --self-test
+      - run: python -m pip install -r requirements-alert.txt
+      - run: python -m unittest discover -s tests -v

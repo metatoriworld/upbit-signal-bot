@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - "scheduled_alert.py"
+      - "turtle_market.py"
+      - "alert_state.py"
+      - "requirements-alert.txt"
+      - "tests/**"
       - ".github/workflows/telegram-scheduled.yml"
   schedule:
     - cron: "2-57/5 * * * *"
@@ -14,21 +18,29 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: turtle-telegram-scheduled
   cancel-in-progress: false
 jobs:
   alert:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install encryption dependency
+        run: python3 -m pip install -r requirements-alert.txt
       - name: Strategy tests
         run: python3 scheduled_alert.py --self-test
+      - name: Verify bot token
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python3 scheduled_alert.py --check-token
       - name: Check configuration
         id: config
-        if: github.event_name != 'push'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -36,27 +48,28 @@ jobs:
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Telegram secrets are not configured; no messages sent."
+            echo "::error::TELEGRAM_CHAT_ID is missing. Save your private chat ID in Actions secrets."
+            exit 1
           fi
-      - uses: actions/cache/restore@v4
-        if: steps.config.outputs.ready == 'true'
-        with:
-          path: .alert-cache/state.enc
-          key: turtle-alert-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: turtle-alert-v1-
-      - name: Install encryption dependency
-        if: steps.config.outputs.ready == 'true'
-        run: python3 -m pip install cryptography
-      - name: Poll market and Telegram
-        id: poll
+      - name: Verify Telegram credentials without sending signals
         if: steps.config.outputs.ready == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          INITIALIZE: ${{ inputs.initialize }}
-        run: python3 scheduled_alert.py
-      - uses: actions/cache/save@v4
-        if: steps.poll.outputs.changed == 'true'
+        run: python3 scheduled_alert.py --check-config
+      - uses: actions/cache/restore@v4
+        if: steps.config.outputs.ready == 'true' && github.event_name != 'push'
         with:
           path: .alert-cache/state.enc
           key: turtle-alert-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: turtle-alert-v1-
+      - name: Poll market and Telegram
+        id: poll
+        if: steps.config.outputs.ready == 'true' && github.event_name != 'push'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATE_ENCRYPTION_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          INITIALIZE: ${{ inputs.initialize }}
+        run: python3 scheduled_alert.py
