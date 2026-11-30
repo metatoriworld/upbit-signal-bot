@@ -215,6 +215,7 @@ $('scan').onclick=scan;
  const histHeader=document.createElement('div');histHeader.className='page-heading';histHeader.innerHTML='<h2>거래 내역</h2><p>매도 완료한 거래의 실현손익을 확인하세요.</p>';history.insertBefore(histHeader,historyPanel);
  let active='home',selectedPosition=null;
  window.openPage=function(page){active=page;for(const el of [home,scanner,trading,history])el.hidden=el.id!=='page-'+page;header.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='trading')showPosition(null);if(page==='home')renderHome();window.scrollTo({top:0,behavior:'instant'})};
+ function renderPositionList(){const box=$('positions');box.replaceChildren();if(!ledger.positions.length){box.textContent='진행 중인 거래가 없습니다. 종목 검색에서 매수를 등록하세요.';return}for(const p of ledger.positions){const x=data.find(v=>v.market===p.market),price=x?x.price:p.lastPrice;const b=document.createElement('button');b.className='trade-list-item';b.textContent=p.name+' ('+p.market+') · '+fmt(p.qty)+'개 · 현재 '+fmt(price)+'원 · 손절 '+fmt(p.stop)+'원';b.onclick=()=>showPosition(p.id);box.append(b)}}
  function renderHome(){
   const summary=$('homeSummary');summary.replaceChildren();const cash=remainingCash(),realized=ledger.history.reduce((s,t)=>s+t.pnl,0);
   addMetric(summary,'시작 자금',fmt(ledger.capital)+'원');addMetric(summary,'사용 가능 현금',fmt(cash)+'원');addMetric(summary,'보유 종목',ledger.positions.length+'개');addMetric(summary,'누적 실현손익',fmt(realized)+'원',realized<0?'bad':'up');
@@ -245,9 +246,9 @@ $('scan').onclick=scan;
  };
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
  home.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
- const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderHome();if(selectedPosition&&active==='trading')showPosition(selectedPosition)};
+ const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderHome();if(selectedPosition&&active==='trading')showPosition(selectedPosition)};
  const originalSelectCoin=selectCoin;selectCoin=function(x){originalSelectCoin(x);if(active!=='scanner')openPage('scanner')};
  const originalScan=scan;scan=async function(){await originalScan();renderHome()};
- openPage('home');
+ renderPositionList();openPage('home');
 })();
 </script></body></html>
