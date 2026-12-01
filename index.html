@@ -764,12 +764,12 @@ $('scan').onclick=scan;
  exchangeHead.addEventListener('click',event=>{const button=event.target.closest('button[data-sort]');if(!button)return;event.preventDefault();const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
  function renderExchange(){
   const q=($('searchCoin').value||'').trim().toLowerCase();
-  const arr=data.filter(x=>!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q));
+  const arr=data.filter(x=>(!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q))&&(exchangeSort==='all'||(exchangeSort==='break'&&x.state==='break')||(exchangeSort==='near'&&x.state==='near')));
   arr.sort((a,b)=>{if(columnSort){const dir=columnDirection==='asc'?1:-1;if(columnSort==='name')return dir*a.name.localeCompare(b.name,'ko');const key={price:'price',change:'changeRate',volume:'volume24'}[columnSort];const av=Number(a[key]),bv=Number(b[key]),validA=Number.isFinite(av),validB=Number.isFinite(bv);if(validA!==validB)return validA?-1:1;return(validA?dir*(av-bv):0)||a.name.localeCompare(b.name,'ko')}return exchangeSort==='break'?((b.state==='break')-(a.state==='break')||a.dist-b.dist):exchangeSort==='near'?((b.state==='near')-(a.state==='near')||Math.abs(a.dist)-Math.abs(b.dist)):(Number(b.volume24)||0)-(Number(a.volume24)||0)||a.name.localeCompare(b.name,'ko')});
   exchangeHead.querySelectorAll('button').forEach(button=>{const key=button.dataset.sort;button.textContent=sortLabels[key]+' '+(columnSort===key?(columnDirection==='asc'?'▲':'▼'):'↕');button.classList.toggle('active',columnSort===key)});
   $('exchangeCount').textContent=arr.length+'종목';
   const list=$('exchangeList');list.replaceChildren();
-  if(!arr.length){list.textContent=data.length?'검색 결과가 없습니다.':'종목 데이터를 불러오는 중입니다.';return}
+  if(!arr.length){list.textContent=!data.length?'종목 데이터를 불러오는 중입니다.':q?'검색 결과가 없습니다.':exchangeSort==='break'?'현재 55일 돌파 종목이 없습니다.':exchangeSort==='near'?'현재 돌파 임박 종목이 없습니다.':'표시할 종목이 없습니다.';return}
   const fragment=document.createDocumentFragment();
   appendMarketRows(arr,fragment);
   list.append(fragment);
