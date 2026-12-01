@@ -326,7 +326,7 @@ main{padding-left:0;padding-right:0}
 </style><style>
 #page-home .results-panel #mobileRows,#page-home .results-panel .desktop-table,#page-home .results-panel .filter-line,#page-home .results-panel .search-results-title{display:none!important}
 #page-home #exchangeList{display:block!important}
-</style></head><body><main>
+</style><style>#page-home .signal-section-heading{padding:13px 12px 8px;background:#101f32;color:#d6e4f4;font-size:13px;font-weight:700;border-top:1px solid #2a3c50}</style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
 <section class="cards"><div class="panel">돌파<b id="break">0</b></div><div class="panel">임박 3% 이내<b id="near">0</b></div><div class="panel">검색 완료<b id="done">0</b></div></section>
@@ -736,7 +736,7 @@ $('scan').onclick=scan;
  morePage.innerHTML='<h2>더보기</h2><div class="panel"><button data-go="trading">트레이딩 자금 설정</button><button data-go="holdings">전체 보유 종목</button><button data-go="history">전체 매매 내역</button></div>';
  morePage.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
  const exchangeControls=document.createElement('div');exchangeControls.className='exchange-controls';
- exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTwenty">20일 돌파</button><button id="exchangeTurtle">55일</button><span id="exchangeCount"></span>';
+ exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTwenty">20일</button><button id="exchangeTurtle">55일</button><span id="exchangeCount"></span>';
  searchControls.after(exchangeControls);
  const quoteBar=document.createElement('div');quoteBar.className='quote-bar';
  const quoteState=document.createElement('div');quoteState.className='quote-state';
@@ -753,7 +753,7 @@ $('scan').onclick=scan;
  
  resultsPanel.querySelector('.desktop-table').hidden=true;resultsPanel.querySelector('.desktop-table').style.setProperty('display','none','important');
  $('mobileRows').hidden=true;$('mobileRows').style.setProperty('display','none','important');filterLine.hidden=true;filterLine.style.setProperty('display','none','important');scanPanel.hidden=true;
- function appendMarketRows(arr,fragment){
+ function appendMarketRows(arr,fragment,period=55){
   for(const x of arr){
    const line=document.createElement('div');line.className='exchange-item';
    const name=document.createElement('button');name.className='exchange-name';
@@ -762,7 +762,7 @@ $('scan').onclick=scan;
    name.append(label,symbol);name.onclick=()=>selectCoin(x);
    const price=document.createElement('button');price.className='exchange-quote';
    const priceValue=document.createElement('strong');priceValue.textContent=fmt(x.price);
-   const signal=document.createElement('small');const high55=Number(x.high),priceNow=Number(x.price);const isBreak55=high55>0&&priceNow>high55;const isNear55=high55>0&&priceNow<=high55&&priceNow>=high55*0.97;signal.textContent=isBreak55?'55일 돌파':isNear55?'55일 임박':'';
+   const signal=document.createElement('small');const high55=Number(period===20?x.high20:x.high),priceNow=Number(x.price);const isBreak55=high55>0&&priceNow>high55;const isNear55=high55>0&&priceNow<=high55&&priceNow>=high55*0.97;signal.textContent=isBreak55?period+'일 돌파':isNear55?period+'일 임박':'';
    signal.className=isBreak55?'signal-break':isNear55?'signal-near':'';
    price.append(priceValue,signal);price.onclick=()=>selectCoin(x);
    const change=document.createElement('button');change.className='exchange-change';
@@ -783,14 +783,22 @@ $('scan').onclick=scan;
  exchangeHead.addEventListener('click',event=>{const button=event.target.closest('button[data-sort]');if(!button)return;event.preventDefault();const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
  function renderExchange(){
   const q=($('searchCoin').value||'').trim().toLowerCase();
-  const arr=data.filter(x=>{if(q&&!x.name.toLowerCase().includes(q)&&!x.market.toLowerCase().includes(q))return false;if(exchangeSort==='all')return true;const price=Number(x.price),high=Number(exchangeSort==='break20'?x.high20:x.high);if(!Number.isFinite(price)||!Number.isFinite(high)||price<=0||high<=0)return false;return exchangeSort==='break20'?price>high:price>=high*0.97;});
-  arr.sort((a,b)=>{if(columnSort){const dir=columnDirection==='asc'?1:-1;if(columnSort==='name')return dir*a.name.localeCompare(b.name,'ko');const key={price:'price',change:'changeRate',volume:'volume24'}[columnSort];const av=Number(a[key]),bv=Number(b[key]),validA=Number.isFinite(av),validB=Number.isFinite(bv);if(validA!==validB)return validA?-1:1;return(validA?dir*(av-bv):0)||a.name.localeCompare(b.name,'ko')}return exchangeSort==='break20'?((Number(a.high20)-Number(a.price))/Number(a.high20)-(Number(b.high20)-Number(b.price))/Number(b.high20)):exchangeSort==='break'?((Number(b.price)>Number(b.high)?1:0)-(Number(a.price)>Number(a.high)?1:0)||((Number(a.high)-Number(a.price))/Number(a.high))-((Number(b.high)-Number(b.price))/Number(b.high))):(Number(b.volume24)||0)-(Number(a.volume24)||0)||a.name.localeCompare(b.name,'ko')});
+  const arr=data.filter(x=>{if(q&&!x.name.toLowerCase().includes(q)&&!x.market.toLowerCase().includes(q))return false;if(exchangeSort==='all')return true;const price=Number(x.price),high=Number(exchangeSort==='break20'?x.high20:x.high);if(!Number.isFinite(price)||!Number.isFinite(high)||price<=0||high<=0)return false;return price>=high*0.97;});
+  const highFor=x=>Number(exchangeSort==='break20'?x.high20:x.high);
+  const isBreak=x=>Number(x.price)>highFor(x);
+  const sorted=(items)=>items.sort((a,b)=>{if(columnSort){const dir=columnDirection==='asc'?1:-1;if(columnSort==='name')return dir*a.name.localeCompare(b.name,'ko');const key={price:'price',change:'changeRate',volume:'volume24'}[columnSort];const av=Number(a[key]),bv=Number(b[key]),validA=Number.isFinite(av),validB=Number.isFinite(bv);if(validA!==validB)return validA?-1:1;return(validA?dir*(av-bv):0)||a.name.localeCompare(b.name,'ko')}return exchangeSort==='all'?(Number(b.volume24)||0)-(Number(a.volume24)||0):((highFor(a)-Number(a.price))/highFor(a))-((highFor(b)-Number(b.price))/highFor(b))});
+
   exchangeHead.querySelectorAll('button').forEach(button=>{const key=button.dataset.sort;button.textContent=sortLabels[key]+' '+(columnSort===key?(columnDirection==='asc'?'▲':'▼'):'↕');button.classList.toggle('active',columnSort===key)});
   $('exchangeCount').textContent=arr.length+'종목';
   const list=$('exchangeList');list.replaceChildren();
   if(!arr.length){list.textContent=exchangeSort==='all'&&!data.length?'종목 데이터를 불러오는 중입니다.':'';return}
   const fragment=document.createDocumentFragment();
-  appendMarketRows(arr,fragment);
+  if(exchangeSort==='all'){appendMarketRows(sorted(arr),fragment)}else{
+   const period=exchangeSort==='break20'?20:55;
+   const section=(title,items)=>{if(!items.length)return;const heading=document.createElement('div');heading.className='signal-section-heading';heading.textContent=title+' · '+items.length+'종목';fragment.append(heading);appendMarketRows(sorted(items),fragment,period)};
+   section('돌파',arr.filter(isBreak));
+   section('임박',arr.filter(x=>!isBreak(x)));
+  }
   list.append(fragment);
  }
  for(const [id,sort] of [['exchangeAll','all'],['exchangeTwenty','break20'],['exchangeTurtle','break']])$(id).onclick=()=>{exchangeSort=sort;columnSort='';if(sort==='all')$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));renderExchange()};
