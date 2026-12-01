@@ -793,7 +793,7 @@ $('scan').onclick=scan;
   appendMarketRows(arr,fragment);
   list.append(fragment);
  }
- for(const [id,sort] of [['exchangeAll','all'],['exchangeTurtle','break'],['exchangeNear','near']])$(id).onclick=()=>{exchangeSort=sort;columnSort='';exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));renderExchange()};
+ for(const [id,sort] of [['exchangeAll','all'],['exchangeTurtle','break'],['exchangeNear','near']])$(id).onclick=()=>{exchangeSort=sort;columnSort='';if(sort==='all')$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));renderExchange()};
  $('searchCoin').addEventListener('input',renderExchange);
  const beforeOpen=openPage;openPage=function(page){
   if(page==='finance'||page==='more'){
@@ -805,7 +805,7 @@ $('scan').onclick=scan;
   financePage.hidden=true;morePage.hidden=true;beforeOpen(page);
   if(page==='home')renderExchange();
  };
- header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
+ header.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.page==='home'){exchangeSort='all';columnSort='';$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t.id==='exchangeAll'));}openPage(b.dataset.page)});
  const oldRender=render;render=function(){oldRender();if(active==='home')renderExchange()};
  const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
  const oldScan2=scan;scan=async function(){await oldScan2();renderExchange()};
