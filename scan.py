@@ -15,21 +15,21 @@ prices={}
 for start in range(0,len(markets),70):
  for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t["trade_price"]
  time.sleep(.3)
-today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
 results=[];errors=[]
 from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
   prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
-  if len(prior)<56:return None
-  high=max(x["high_price"] for x in prior[:55])
+  if len(prior)<21:return None
+  high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high20=max(x["high_price"] for x in prior[:20])
   low20=min(x["low_price"] for x in prior[:20])
   price=prices.get(m["market"])
   if not price:return None
-  distance=(high-price)/high*100
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"low20":low20,"n":atr(prior),"dist":round(distance,4),"state":"break" if price>high else "near" if 0<=distance<=3 else "wait"}
+  distance=(high-price)/high*100 if high else None
+  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"low20":low20,"n":atr(prior),"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
