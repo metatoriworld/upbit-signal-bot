@@ -520,11 +520,15 @@ async function scan(){
   const r=await fetch('./data.json?refresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('기준 데이터 HTTP '+r.status);
   const d=await r.json();if(!Array.isArray(d.results)||!d.results.length)throw Error('기준 데이터 없음');
   updated=new Date(d.updated_at).toLocaleString('ko-KR');levelsDay=d.levels_day||'';
+  const snapshotAge=Date.now()-new Date(d.updated_at).getTime();
+  const snapshotStale=!Number.isFinite(snapshotAge)||snapshotAge>45*60*1000;
+  const missing20=!d.results.some(x=>Number(x.high20)>0);
+  if(snapshotStale||missing20){const problems=[snapshotStale?'기준 데이터가 45분 이상 갱신되지 않았습니다':'',missing20?'20일 최고가 데이터가 없습니다':''].filter(Boolean).join(' · ');$('status').textContent='⚠ '+problems;}
   data=d.results.map(x=>({...x,atrDay:levelsDay}));refreshStops();render();renderLedger();
   $('status').textContent='기준 데이터 '+updated+' · 업비트 현재가 연결 중';
   lastCandleRequest=Date.now();ws=new WebSocket('wss://api.upbit.com/websocket/v1');
   ws.binaryType='arraybuffer';
-  ws.onopen=()=>{ws.send(JSON.stringify([{ticket:'turtle-'+Date.now()},{type:'ticker',codes:data.map(x=>x.market),isOnlyRealtime:false},{format:'DEFAULT'}]));$('status').textContent='업비트 실시간 시세 연결됨 · 55일 기준 '+updated+' · '+data.length+'종목'};
+  ws.onopen=()=>{ws.send(JSON.stringify([{ticket:'turtle-'+Date.now()},{type:'ticker',codes:data.map(x=>x.market),isOnlyRealtime:false},{format:'DEFAULT'}]));$('status').textContent=(snapshotStale||missing20?'⚠ 기준 데이터 확인 필요 · ':'')+'업비트 실시간 시세 연결됨 · 기준 '+updated+' · '+data.length+'종목'};
   let pending=[],timer=0;
   ws.onmessage=async event=>{try{let raw=event.data;if(raw instanceof ArrayBuffer)raw=new TextDecoder().decode(raw);else if(raw instanceof Blob)raw=await raw.text();const tick=JSON.parse(raw);pending.push(tick);if(!timer)timer=setTimeout(()=>{updatePrices(pending);pending=[];timer=0},800)}catch(e){}};
   ws.onerror=()=>{$('status').textContent='시세 WebSocket 연결 오류 · 기준 데이터 '+updated+'만 표시 중'};
