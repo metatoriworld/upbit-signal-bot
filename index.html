@@ -791,7 +791,7 @@ $('scan').onclick=scan;
   exchangeHead.querySelectorAll('button').forEach(button=>{const key=button.dataset.sort;button.textContent=sortLabels[key]+' '+(columnSort===key?(columnDirection==='asc'?'▲':'▼'):'↕');button.classList.toggle('active',columnSort===key)});
   $('exchangeCount').textContent=arr.length+'종목';
   const list=$('exchangeList');list.replaceChildren();
-  if(!arr.length){list.textContent=exchangeSort==='all'&&!data.length?'종목 데이터를 불러오는 중입니다.':'';return}
+  if(!arr.length){list.textContent=exchangeSort==='all'&&!data.length?'종목 데이터를 불러오는 중입니다.':exchangeSort==='break20'&&data.length&&!data.some(x=>Number(x.high20)>0)?'20일 기준 데이터 갱신 대기 중입니다.':' ';return}
   const fragment=document.createDocumentFragment();
   if(exchangeSort==='all'){appendMarketRows(sorted(arr),fragment)}else{
    const period=exchangeSort==='break20'?20:55;
