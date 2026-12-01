@@ -237,6 +237,11 @@ main{padding-left:0;padding-right:0}
 #page-home .exchange-head button:first-child{text-align:left;padding-left:12px}
 #page-home .exchange-head button.active{color:#e3efff;font-weight:750}
 @media(max-width:420px){#page-home .exchange-head button{font-size:10px}}
+</style><style>
+#page-home .exchange-head{position:relative;z-index:5;overflow:visible;pointer-events:auto}
+#page-home .exchange-head button{display:flex;justify-content:flex-end;align-items:center;width:100%;height:46px;min-height:46px;touch-action:manipulation;cursor:pointer;pointer-events:auto;position:relative;z-index:6}
+#page-home .exchange-head button:first-child{justify-content:flex-start}
+#page-home .exchange-head button:active{background:#1c3b58}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
@@ -641,14 +646,14 @@ $('scan').onclick=scan;
  exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTurtle">55일 돌파</button><button id="exchangeNear">돌파 임박</button><span id="exchangeCount"></span>';
  searchControls.after(exchangeControls);
  field.placeholder='⌕  코인명/심볼 검색';
- const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button data-sort="name">한글명 ↕</button><button data-sort="price">현재가 ↕</button><button data-sort="change">전일대비 ↕</button><button data-sort="volume">거래대금 ↕</button>';exchangeControls.after(exchangeHead);
+ const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';exchangeControls.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
  
  resultsPanel.querySelector('.desktop-table').hidden=true;
  $('mobileRows').hidden=true;filterLine.hidden=true;scanPanel.hidden=true;
  let exchangeSort='all',columnSort='',columnDirection='desc';
  const sortLabels={name:'한글명',price:'현재가',change:'전일대비',volume:'거래대금'};
- exchangeHead.querySelectorAll('button').forEach(button=>button.onclick=()=>{const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
+ exchangeHead.addEventListener('click',event=>{const button=event.target.closest('button[data-sort]');if(!button)return;event.preventDefault();const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
  function renderExchange(){
   const q=($('searchCoin').value||'').trim().toLowerCase();
   const arr=data.filter(x=>!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q));
