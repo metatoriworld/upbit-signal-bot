@@ -22,14 +22,15 @@ def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
   prior=[x for x in c if x["candle_date_time_kst"][:10]<today]
-  if len(prior)<20:return None
+  if len(prior)<5:return None
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
-  high20=max(x["high_price"] for x in prior[:20])
-  low20=min(x["low_price"] for x in prior[:20])
+  high5=max(x["high_price"] for x in prior[:5])
+  high20=max(x["high_price"] for x in prior[:20]) if len(prior)>=20 else None
+  low20=min(x["low_price"] for x in prior[:20]) if len(prior)>=20 else None
   price=prices.get(m["market"])
   if not price:return None
   distance=(high-price)/high*100 if high else None
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
+  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"high5":high5,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
@@ -38,7 +39,7 @@ with ThreadPoolExecutor(max_workers=4) as pool:
   if isinstance(value,dict):results.append(value)
   elif isinstance(value,tuple):errors.append(value[1])
 if len(results)<max(5,int(len(markets)*0.85)):raise RuntimeError("Too few results, refusing to overwrite valid data: "+str(errors[:5]))
-if any("high20" not in x or not isinstance(x["high20"],(int,float)) or x["high20"]<=0 for x in results):
- raise RuntimeError("20-day breakout reference missing; refusing to publish")
+if any("high5" not in x or not isinstance(x["high5"],(int,float)) or x["high5"]<=0 for x in results):
+ raise RuntimeError("5-day breakout reference missing; refusing to publish")
 with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
 print("Scanned",len(results),"of",len(markets),"errors",len(errors))
