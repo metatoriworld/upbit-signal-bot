@@ -371,7 +371,7 @@ function updateAnalysisStop(){
  if(status)status.textContent=Number(chosen.price)<=activeAnalysis.trailing?'⚠ 손절 기준 도달':'손절 기준 미도달';
 }
 function analyzeCoin(x){
- selectCoin(x);
+ chosen=x;
  const period=chosenBreakoutPeriod,price=Number(x.price),high=Number(period===5?x.high5:period===20?x.high20:x.high),atr=Number(x.n),low=Number(x.low20);
  const valid=[price,high,atr].every(Number.isFinite)&&price>0&&high>0&&atr>0;
  if(!valid){$('analysis').textContent='매수가 '+fmt(price)+'원 · '+period+'일 최고가 '+(high>0?fmt(high)+'원':'데이터 부족')+' · ATR(20) '+(atr>0?fmt(atr)+'원':'데이터 부족')+'\n초기 손절가 계산을 위해 ATR(20)이 필요합니다.';return}
@@ -716,7 +716,7 @@ $('scan').onclick=scan;
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
  home.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
  const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderWatch();renderHome();/* preserve manual sell price and focus during live ticker updates */};
- const originalSelectCoin=selectCoin;selectCoin=function(x){if(active!=='scanner'){lastListPage=active==='watch'?'watch':'home';openPage('scanner')}originalSelectCoin(x)};
+ const originalSelectCoin=selectCoin;selectCoin=function(x){if(active!=='scanner'){lastListPage=active==='watch'?'watch':'home';openPage('scanner')}originalSelectCoin(x);try{analyzeCoin(x)}catch(error){$('analysis').textContent='분석 표시 오류: '+error.message;console.error(error)}};
  const originalScan=scan;scan=async function(){await originalScan();renderHome();renderWatch()};
 
  // Exchange-style home and independent portfolio summary.
@@ -782,7 +782,7 @@ $('scan').onclick=scan;
    const priceValue=document.createElement('strong');priceValue.textContent=fmt(x.price);
    const signal=document.createElement('small');const high55=Number(period===5?x.high5:period===20?x.high20:x.high),priceNow=Number(x.price);const isBreak55=period>0&&high55>0&&priceNow>high55;const isNear55=period>0&&high55>0&&priceNow<=high55&&priceNow>=high55*0.97;signal.textContent=isBreak55?period+'일 돌파':isNear55?period+'일 임박':'';
    signal.className=isBreak55?'signal-break':isNear55?'signal-near':'';
-   price.append(priceValue,signal);price.onclick=()=>{activeAnalysis=null;selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
+   price.append(priceValue,signal);price.onclick=()=>{activeAnalysis=null;chosenBreakoutPeriod=period||55;selectCoin(x)};
    const change=document.createElement('button');change.className='exchange-change';
    const changeValue=document.createElement('strong');changeValue.textContent=Number.isFinite(x.changeRate)?(x.changeRate>0?'+':'')+x.changeRate.toFixed(2)+'%':'—';
    const changeWon=document.createElement('small');changeWon.textContent=Number.isFinite(x.changePrice)?(x.changePrice>0?'+':'')+fmt(x.changePrice):'';
