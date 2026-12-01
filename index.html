@@ -384,7 +384,7 @@ function updateAnalysisStop(){
  if(current)current.textContent=priceTextV4(chosen.price);
  const banner=$('analysis').querySelector('.analysis-status'),high=Number(chosenBreakoutPeriod===5?chosen.high5:chosenBreakoutPeriod===20?chosen.high20:chosen.high);if(banner&&high>0){const hit=chosen.price>high,near=chosen.price>=high*.97;banner.className='analysis-status '+(hit?'up':near?'near':'');banner.textContent=hit?chosenBreakoutPeriod+'일 돌파 조건 충족':near?'돌파 임박 · 아직 매수 조건 미충족':'매수 조건 미충족'}
  const quoteInfo=$('analysisQuoteInfo');if(quoteInfo){const at=Number(chosen.liveAt||0);quoteInfo.textContent=(at?'최근 체결: '+new Date(at).toLocaleString('ko-KR'):'저장 시세 · 실시간 체결 미수신')+' / 일봉 기준: '+(chosen.atrDay||levelsDay||'미확인');}
- if($('analysisLow20'))$('analysisLow20').textContent=Number.isFinite(low)&&low>0?priceTextV4(low):'데이터 부족';
+ if($('analysisLow20'))$('analysisLow20').textContent=chosenBreakoutPeriod===5?'해당 없음':Number.isFinite(low)&&low>0?priceTextV4(low):'데이터 부족';
  if($('analysisTickExit'))$('analysisTickExit').textContent=priceTextV4(krwStopV3(activeAnalysis.trailing),true);
  if(status){const hit=Number(chosen.price)<=activeAnalysis.trailing;status.textContent=hit?'⚠ 손절 기준 도달':'손절 기준 미도달';status.classList.toggle('triggered',hit)}
 }
@@ -399,13 +399,13 @@ function analyzeCoin(x){
  const tone=Number(x.price)>high?'up':Number(x.price)>=high*.97?'near':'';
  const risk=stop>0?((price-stop)/price*100).toFixed(2)+'%':'계산 불가';
  const root=$('analysis');root.replaceChildren();
- const title=document.createElement('div');title.className='auto-heading';title.textContent='자동 매수 분석';
+ const title=document.createElement('div');title.className='auto-heading';title.textContent='자동 매수 분석 · V43';
  const tag=document.createElement('span');tag.className='auto-tag';tag.textContent=period===5?'5일 · 참고용':period===20?'20일 · 시스템 1':'55일 · 시스템 2';title.append(tag);root.append(title);
  const banner=document.createElement('div');banner.className='analysis-status '+tone;banner.textContent=state;root.append(banner);
  const section=(label,metrics)=>{const heading=document.createElement('div');heading.className='auto-section';heading.textContent=label;root.append(heading);const grid=document.createElement('div');grid.className='analysis-grid';for(const [label,value,cls,id,style] of metrics){addMetric(grid,label,value,cls);const item=grid.lastElementChild;if(id)item.querySelector('b').id=id;if(style)item.classList.add(style)}root.append(grid)};
  section('01 · 진입 기준', [['가정 매수가',priceTextV4(price),''],[period+'일 최고가',priceTextV4(high),''],['ATR (20)',atrTextV4(atr),''],['손절까지 하락폭',risk,'bad']]);
  section('02 · 손절 기준', [['초기 손절가 (2N · 호가 기준)',priceTextV4(stop,true),'bad',null,'stop-highlight'],['현재 청산 기준',priceTextV4(activeAnalysis.trailing,true),'bad','analysisTrailingStop','stop-highlight']]);
- section('03 · 실시간 감시', [['현재가',priceTextV4(x.price),'','analysisLivePrice','live-highlight'],[period===20?'10일 최저가':period===55?'20일 최저가':'청산 기준 (참고용)',Number.isFinite(low)&&low>0?priceTextV4(low):'—','','analysisLow20']]);
+ section('03 · 실시간 감시', [['현재가',priceTextV4(x.price),'','analysisLivePrice','live-highlight'],[period===20?'10일 최저가':period===55?'20일 최저가':'추세 청산 기준',Number.isFinite(low)&&low>0?priceTextV4(low):'—','','analysisLow20']]);
  const quoteInfo=document.createElement('div');quoteInfo.id='analysisQuoteInfo';quoteInfo.className='analysis-note';root.append(quoteInfo);
  const stopStatus=document.createElement('div');stopStatus.id='analysisStopStatus';stopStatus.className='analysis-note';root.append(stopStatus);updateAnalysisStop();
  const note=document.createElement('div');note.className='analysis-note';note.textContent=(x.atrMethod==='wilder20'?'ATR: Wilder N(20). ':'주의: 이전 ATR 데이터 · 새 수집 대기. ')+(period===5?'5일 신호는 참고용입니다. ':period===20?'20일 진입 / 10일 최저가 청산. ':'55일 진입 / 20일 최저가 청산. ')+'초기 2N 손절과 일봉 청산 기준은 별도이며, 현재 청산 기준은 둘 중 높은 가격입니다. 손절가 표시는 업비트 호가 단위로 내림 처리하고 내부 계산은 원래 값을 유지합니다. 가정 분석이며 주문은 자동 실행되지 않습니다.';root.append(note);
