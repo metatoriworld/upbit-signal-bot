@@ -200,34 +200,39 @@ $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='
 let manualEntry=false;
 function calculate(){const e=Number($('entry').value),a=Number($('atr').value);$('calcResult').textContent=$('entry').value&&$('atr').value&&Number.isFinite(e)&&Number.isFinite(a)&&e>0&&a>0?'초기 손절가: '+fmt(e-2*a)+'원':'매수가(양수)와 ATR(양수)을 입력하세요.'}
 async function refreshStopCalculation(){
- if(!chosen){calculate();return}
- const target=chosen,btn=$('calculate'),result=$('calcResult');
- btn.disabled=true;btn.textContent='최신 일봉 조회 중…';result.textContent='업비트 일봉을 다시 조회하고 있습니다.';
+ const btn=$('calculate'),result=$('calcResult');
+ if(!chosen){result.textContent='종목을 먼저 선택하세요. 최신 ATR을 조회하려면 종목 선택이 필요합니다.';return}
+ const target=chosen;
+ btn.disabled=true;btn.textContent='실시간 데이터 조회 중…';result.textContent='업비트 최신 일봉과 현재가 확인 중…';
  try{
   const response=await fetch('https://api.upbit.com/v1/candles/days?market='+encodeURIComponent(target.market)+'&count=60',{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const candles=await response.json(),today=new Date().toISOString().slice(0,10);
-  if(!Array.isArray(candles))throw new Error('일봉 응답 오류');
+  if(!Array.isArray(candles)||!candles.length)throw new Error('일봉 응답 오류');
   const prior=candles.filter(c=>c.candle_date_time_utc.slice(0,10)<today);
   if(prior.length<21)throw new Error('완료 일봉 부족');
   const atr=prior.slice(0,20).reduce((sum,c,i)=>sum+Math.max(c.high_price-c.low_price,Math.abs(c.high_price-prior[i+1].trade_price),Math.abs(c.low_price-prior[i+1].trade_price)),0)/20;
-  if(!Number.isFinite(atr)||atr<=0)throw new Error('ATR 계산 오류');
+  const candlePrice=Number(candles[0].trade_price),candleAt=Number(candles[0].timestamp)||0;
+  const latest=target.liveAt&&target.liveAt>=candleAt?Number(target.price):candlePrice;
+  if(!Number.isFinite(atr)||atr<=0||!Number.isFinite(latest)||latest<=0)throw new Error('ATR 또는 현재가 계산 오류');
   if(chosen!==target)return;
-  target.n=atr;
+  target.n=atr;target.price=latest;
   target.low20=Math.min(...prior.slice(0,20).map(c=>c.low_price));
   if(prior.length>=55)target.high=Math.max(...prior.slice(0,55).map(c=>c.high_price));
-  const latest=Number(candles[0]?.trade_price);
-  if(!Number.isFinite(latest)||latest<=0)throw new Error('현재가 조회 오류');
+  target.dist=(target.high-latest)/target.high*100;
+  target.state=latest>target.high?'break':target.dist>=0&&target.dist<=3?'near':'wait';
+  target.levelsFetchedAt=new Date().toLocaleString('ko-KR');
   if(!manualEntry){$('entry').value=latest;$('plannedPrice').value=latest}
   else{$('plannedPrice').value=$('entry').value}
-  $('atr').value=atr;updatePlan();calculate();
-  $('detail').textContent=target.name+' ('+target.market+')\n조회 현재가 '+fmt(latest)+'원 · 55일 최고 '+fmt(target.high)+'원\nATR(20) '+fmt(atr)+'원 · 20일 최저 '+fmt(target.low20)+'원\n일봉 조회 '+new Date().toLocaleString('ko-KR');
-  if(Number($('entry').value)>0)result.textContent+=' · '+new Date().toLocaleTimeString('ko-KR')+' 갱신';
- }catch(e){if(chosen===target)result.textContent='최신 일봉 조회 실패: '+e.message+' · 기존 값은 갱신되지 않았습니다. 잠시 후 다시 계산하세요.'}
+  $('atr').value=atr;updatePlan();calculate();render();
+  $('detail').textContent=target.name+' ('+target.market+')\n현재가 '+fmt(latest)+'원 · 55일 최고 '+fmt(target.high)+'원\nATR(20) '+fmt(atr)+'원 · 20일 최저 '+fmt(target.low20)+'원\n최신 일봉 조회 '+target.levelsFetchedAt;
+  result.textContent+=' · '+target.levelsFetchedAt+' 갱신';
+  if(manualEntry)result.textContent+=' (입력 매수가 유지)';
+ }catch(e){if(chosen===target)result.textContent='최신 데이터 조회 실패: '+e.message+' · 기존 값은 갱신되지 않았습니다.'}
  finally{btn.disabled=false;btn.textContent='손절가 다시 계산'}
 }
 $('calculate').onclick=refreshStopCalculation;$('entry').addEventListener('input',()=>{manualEntry=true;$('plannedPrice').value=$('entry').value;updatePlan()});$('filter').onchange=render;$('searchCoin').oninput=()=>{searched=false;$('filter').value='all';render()};$('searchCoin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('scan').click()}};
-function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();renderLedger();if(chosen){$('detail').textContent=chosen.name+' ('+chosen.market+')\n현재가: '+fmt(chosen.price)+'원\n55일 최고가: '+fmt(chosen.high)+'원\nATR(20): '+fmt(chosen.n)+'원\n20일 최저가: '+fmt(chosen.low20)+'원\n기준 데이터: '+updated}}}
+function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.liveAt=Number(t.trade_timestamp||t.timestamp)||Date.now();x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();renderLedger();if(chosen){$('detail').textContent=chosen.name+' ('+chosen.market+')\n현재가: '+fmt(chosen.price)+'원\n55일 최고가: '+fmt(chosen.high)+'원\nATR(20): '+fmt(chosen.n)+'원\n20일 최저가: '+fmt(chosen.low20)+'원\n기준 데이터: '+updated}}}
 
 const STORE='turtle-trade-ledger-v1';
 function loadLedger(){try{const x=JSON.parse(localStorage.getItem(STORE)||'{}');return {capital:Number(x.capital)||0,risk:Number(x.risk)||1,positions:Array.isArray(x.positions)?x.positions:[],history:Array.isArray(x.history)?x.history:[]}}catch(e){return {capital:0,risk:1,positions:[],history:[]}}}
