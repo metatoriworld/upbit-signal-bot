@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
-  prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
+  prior=[x for x in c if x["candle_date_time_kst"][:10]<today]
   if len(prior)<21:return None
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high20=max(x["high_price"] for x in prior[:20])
