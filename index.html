@@ -147,6 +147,16 @@ main>p.muted:last-child{display:none}
 #page-holdings .refresh-quote{display:block;width:100%;margin:12px 0 5px;padding:13px;border-radius:12px;background:#1d4053;border:1px solid #36738a;color:#d5f8ff;font-weight:750}
 #page-holdings .refresh-quote:disabled{opacity:.6}
 #page-holdings #tradeDetail input[aria-label="실제 매도 체결가"]{margin-top:8px}
+</style><style>
+.app-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.app-nav button{font-size:11px!important;padding:8px 2px!important}
+#page-projects .project-card{display:flex;align-items:center;gap:8px;padding:10px}
+#page-projects .project-open{flex:1;text-align:left;background:transparent;border:0;padding:10px;color:inherit}
+#page-projects .project-delete,#page-projects .project-entry button{background:#33222b;color:#ffb8c4;border:1px solid #59323e;border-radius:8px;padding:8px}
+#page-projects .project-step{padding:10px 3px;border-bottom:1px solid #263447;font-variant-numeric:tabular-nums}
+#page-projects .project-entry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #263447}
+#page-projects .project-entry span{font-size:12px}
+#page-projects .line input{min-width:0}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
@@ -436,6 +446,54 @@ $('scan').onclick=scan;
    ledger.positions=ledger.positions.filter(v=>v.id!==p.id);saveLedger();renderLedger();showPosition(null);renderHome()
   };content.append(sell);window.scrollTo({top:0,behavior:'smooth'})
  };
+
+ // Independent goal projects: stored separately from the market scanner and trading ledger.
+ const projectPage=document.createElement('section');projectPage.id='page-projects';projectPage.className='app-page';projectPage.hidden=true;
+ projectPage.innerHTML='<div class="page-heading"><h2>목표 프로젝트</h2><p>목표 자산 성장과 실제 매매 기록을 별도로 관리합니다.</p></div><div class="panel"><h3>새 프로젝트</h3><input id="projectName" placeholder="프로젝트 이름 (예: 10만 원 도전)" aria-label="프로젝트 이름"><div class="line"><label>시작금 <input id="projectStart" type="number" min="1" value="100000"></label><label>목표금 <input id="projectGoal" type="number" min="1" value="1000000"></label></div><label>단계별 복리 목표 (%) <input id="projectRate" type="number" min=".1" max="100" step=".1" value="5"></label><button id="createProject">프로젝트 추가</button></div><div id="projectList"></div><div id="projectDetail" hidden></div>';
+ main.insertBefore(projectPage,settings);
+ const projectTab=document.createElement('button');projectTab.dataset.page='projects';projectTab.innerHTML='<span>◎</span>프로젝트';header.append(projectTab);
+ const PROJECT_KEY='turtle-goal-projects-v1';
+ let projects=[];try{const saved=JSON.parse(localStorage.getItem(PROJECT_KEY)||'[]');if(Array.isArray(saved))projects=saved}catch(e){}
+ let activeProject=null;
+ const persistProjects=()=>{try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projects))}catch(e){alert('프로젝트 저장 실패')}};
+ const money=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+ const equity=p=>Number(p.start)+p.entries.reduce((s,e)=>s+Number(e.amount),0);
+ function renderProjects(){
+  const list=$('projectList');list.replaceChildren();
+  if(!projects.length)list.textContent='아직 등록된 프로젝트가 없습니다.';
+  for(const p of projects){
+   const card=document.createElement('div');card.className='panel project-card';
+   const open=document.createElement('button');open.className='project-open';open.textContent=p.name+' · '+money(equity(p))+' / '+money(p.goal);
+   open.onclick=()=>{activeProject=p.id;renderProjects()};
+   const del=document.createElement('button');del.className='project-delete';del.textContent='삭제';del.onclick=()=>{if(!confirm(p.name+' 프로젝트와 기록을 삭제할까요?'))return;projects=projects.filter(x=>x.id!==p.id);if(activeProject===p.id)activeProject=null;persistProjects();renderProjects()};
+   card.append(open,del);list.append(card);
+  }
+  const box=$('projectDetail');box.replaceChildren();const p=projects.find(x=>x.id===activeProject);box.hidden=!p;if(!p)return;
+  const current=equity(p),goal=Number(p.goal),rate=Number(p.rate)/100;
+  const title=document.createElement('div');title.className='panel';
+  const heading=document.createElement('h3');heading.textContent=p.name;title.append(heading);
+  const summary=document.createElement('p');summary.textContent='시작 '+money(p.start)+' · 현재 '+money(current)+' · 목표 '+money(goal)+' · 달성률 '+(current/goal*100).toFixed(1)+'%';title.append(summary);
+  const log=document.createElement('div');log.className='line';
+  const amount=document.createElement('input');amount.type='number';amount.step='any';amount.placeholder='실제 순수익 (+) / 손실 (-)';amount.setAttribute('aria-label','실제 순수익 또는 손실');
+  const save=document.createElement('button');save.textContent='수익·손실 기록';save.onclick=()=>{const n=Number(amount.value);if(!amount.value||!Number.isFinite(n)||!n){alert('수익금 또는 손실금을 입력하세요.');return}p.entries.push({id:Date.now()+'-'+Math.random(),amount:n,date:new Date().toLocaleString('ko-KR')});persistProjects();renderProjects()};
+  log.append(amount,save);title.append(log);box.append(title);
+  const steps=document.createElement('div');steps.className='panel';const stepTitle=document.createElement('h3');stepTitle.textContent='남은 '+(p.rate)+'% 복리 목표';steps.append(stepTitle);
+  if(current>=goal){const done=document.createElement('p');done.textContent='🎯 최종 목표 달성';steps.append(done)}
+  else if(current<=0){const warn=document.createElement('p');warn.textContent='현재 자산이 0원 이하입니다. 추가 자금 없이는 복리 계산을 진행할 수 없습니다.';steps.append(warn)}
+  else{let v=current;for(let i=1;i<=200&&v<goal;i++){v=Math.min(goal,v*(1+rate));const line=document.createElement('div');line.className='project-step';line.textContent=(p.entries.length+i)+'단계 · '+money(v)+(v>=goal?' · 최종 목표':'');steps.append(line)}}
+  box.append(steps);
+  const history=document.createElement('div');history.className='panel';const historyTitle=document.createElement('h3');historyTitle.textContent='실제 수익·손실 일지';history.append(historyTitle);
+  if(!p.entries.length){const empty=document.createElement('p');empty.textContent='아직 기록이 없습니다.';history.append(empty)}
+  p.entries.forEach((e,i)=>{const line=document.createElement('div');line.className='project-entry';const txt=document.createElement('span');txt.textContent=(i+1)+'단계 · '+e.date+' · '+(e.amount>=0?'+':'')+money(e.amount);const del=document.createElement('button');del.textContent='삭제';del.onclick=()=>{p.entries=p.entries.filter(x=>x.id!==e.id);persistProjects();renderProjects()};line.append(txt,del);history.append(line)});
+  box.append(history);
+  const positions=document.createElement('div');positions.className='panel';const posTitle=document.createElement('h3');posTitle.textContent='현재 보유 종목 (별도 트레이딩 기록)';positions.append(posTitle);
+  const note=document.createElement('p');note.className='muted';note.textContent='매매 기록은 트레이딩·보유 화면에서 관리합니다. 프로젝트 수익·손실은 확정 순수익을 직접 입력하세요.';positions.append(note);
+  if(!ledger.positions.length){const empty=document.createElement('p');empty.textContent='현재 등록된 보유 종목이 없습니다.';positions.append(empty)}
+  for(const pos of ledger.positions){const line=document.createElement('p');line.textContent=pos.name+' · 매수가 '+money(pos.entry)+' · 수량 '+fmt(pos.qty)+' · 손절가 '+money(pos.stop);positions.append(line)}
+  box.append(positions);
+ }
+ $('createProject').onclick=()=>{const start=Number($('projectStart').value),goal=Number($('projectGoal').value),rate=Number($('projectRate').value);if(!(start>0&&goal>start&&rate>0&&rate<=100)){alert('시작금·목표금·수익률을 확인하세요.');return}const p={id:Date.now()+'-'+Math.random(),name:$('projectName').value.trim()||'새 목표 프로젝트',start,goal,rate,entries:[]};projects.push(p);activeProject=p.id;persistProjects();renderProjects()};
+ const originalOpenPage=openPage;openPage=function(page){if(page==='projects'){active='projects';for(const el of [home,watch,scanner,trading,holdings,history,settings,projectPage])el.hidden=el!==projectPage;header.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page==='projects'));renderProjects();window.scrollTo({top:0,behavior:'instant'})}else{projectPage.hidden=true;originalOpenPage(page)}};
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
  home.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
  const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderWatch();renderHome();/* preserve manual sell price and focus during live ticker updates */};
