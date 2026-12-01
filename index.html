@@ -316,7 +316,14 @@ main{padding-left:0;padding-right:0}
 #page-watch .exchange-name-cell .exchange-name strong{max-width:100%}
 #page-watch .exchange-head button:first-child{padding-left:29px}
 
-#page-watch{padding:0}#page-watch .page-heading{padding:10px 16px;margin:0}#page-watch .page-heading h2{font-size:18px}#watchRows{padding:0}</style></head><body><main>
+#page-watch{padding:0}#page-watch .page-heading{padding:10px 16px;margin:0}#page-watch .page-heading h2{font-size:18px}#watchRows{padding:0}</style><style>
+#page-home .quote-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #23394b}
+#page-home .quote-state{display:flex;flex-direction:column;min-width:0;gap:3px}
+#page-home .quote-connection{font-size:11px;color:#f5bd60;line-height:1.4;overflow-wrap:anywhere}
+#page-home .quote-connection.connected{color:#40d6a0}
+#page-home .quote-state small{font-size:10px;color:#8797aa}
+#page-home .quote-bar #scan{display:block;width:auto;flex-shrink:0;min-height:36px;padding:6px 10px;font-size:12px;border-radius:5px;background:#0b2844;color:#d5e4f5;border:1px solid #39516f}
+</style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
 <section class="cards"><div class="panel">돌파<b id="break">0</b></div><div class="panel">임박 3% 이내<b id="near">0</b></div><div class="panel">검색 완료<b id="done">0</b></div></section>
@@ -518,7 +525,7 @@ async function scan(){
   let pending=[],timer=0;
   ws.onmessage=async event=>{try{let raw=event.data;if(raw instanceof ArrayBuffer)raw=new TextDecoder().decode(raw);else if(raw instanceof Blob)raw=await raw.text();const tick=JSON.parse(raw);pending.push(tick);if(!timer)timer=setTimeout(()=>{updatePrices(pending);pending=[];timer=0},800)}catch(e){}};
   ws.onerror=()=>{$('status').textContent='시세 WebSocket 연결 오류 · 기준 데이터 '+updated+'만 표시 중'};
-  ws.onclose=()=>{if(ws&&ws.readyState===WebSocket.CLOSED)$('status').textContent='실시간 연결 종료 · 검색 버튼으로 다시 연결하세요. 기준 데이터 '+updated};
+  ws.onclose=()=>{if(ws&&ws.readyState===WebSocket.CLOSED)$('status').textContent='실시간 연결 종료 · 새로고침으로 다시 연결하세요. 기준 데이터 '+updated};
  }catch(e){$('status').textContent='기준 데이터 조회 실패: '+e.message}
  finally{$('scan').disabled=false}
 }
@@ -728,8 +735,17 @@ $('scan').onclick=scan;
  const exchangeControls=document.createElement('div');exchangeControls.className='exchange-controls';
  exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTurtle">55일 돌파</button><button id="exchangeNear">돌파 임박</button><span id="exchangeCount"></span>';
  searchControls.after(exchangeControls);
+ const quoteBar=document.createElement('div');quoteBar.className='quote-bar';
+ const quoteState=document.createElement('div');quoteState.className='quote-state';
+ const quoteConnection=document.createElement('span');quoteConnection.className='quote-connection';
+ const quoteTime=document.createElement('small');quoteTime.textContent='최근 시세 수신: 대기 중';
+ quoteState.append(quoteConnection,quoteTime);
+ const reload=$('scan');reload.textContent='↻ 새로고침';reload.type='button';quoteBar.append(quoteState,reload);exchangeControls.after(quoteBar);
+ const syncQuoteState=()=>{const s=$('status').textContent;quoteConnection.textContent=s;quoteConnection.classList.toggle('connected',s.includes('실시간 시세 연결됨'));};
+ new MutationObserver(syncQuoteState).observe($('status'),{childList:true,characterData:true,subtree:true});syncQuoteState();
+ const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
  field.placeholder='⌕  코인명/심볼 검색';
- const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';exchangeControls.after(exchangeHead);
+ const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';quoteBar.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
  
  resultsPanel.querySelector('.desktop-table').hidden=true;
