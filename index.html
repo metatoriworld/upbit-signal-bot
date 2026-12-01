@@ -136,9 +136,16 @@ main>.sub{font-size:10px;letter-spacing:.7px;margin:5px 0 26px}
 #page-watch .watch-item{padding:8px 10px}
 #page-holdings .trade-list-item{padding:16px;line-height:1.7}
 main>p.muted:last-child{display:none}
+</style><style>
+#page-home .search-controls{display:flex;align-items:stretch;gap:8px;margin-bottom:12px}
+#page-home .search-controls #searchCoin{flex:1;width:0;margin:0;min-width:0}
+#page-home .search-controls #scan{order:0;align-self:stretch;flex:0 0 74px;width:74px;min-height:54px;padding:10px;background:#46d4a4;color:#081c16;border:0;border-radius:14px;font-size:15px;font-weight:800}
+#page-home .filter-line.search-active{display:flex;justify-content:flex-end}
+#page-home .filter-line.search-active label{margin:0}
+#page-home .connection-panel{margin-top:12px}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
-<div class="panel"><button id="scan">시세 새로고침</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
+<div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
 <section class="cards"><div class="panel">돌파<b id="break">0</b></div><div class="panel">임박 3% 이내<b id="near">0</b></div><div class="panel">검색 완료<b id="done">0</b></div></section>
 <div class="panel"><h3>💰 트레이딩 자금 관리</h3><div class="grid"><div><label for="capital">초기 운용자금 (원)</label><input id="capital" type="number" min="0" step="any" placeholder="예: 10000000"></div><div><label for="riskPct">거래당 위험 비율 (%)</label><input id="riskPct" type="number" min="0.01" max="100" step="0.1" value="1"></div></div><p><button id="saveSettings">자금 설정 저장</button></p><div id="accountSummary" class="analysis-grid"></div><small>자금과 거래 기록은 현재 브라우저에 저장됩니다. 다른 기기와 자동 동기화되지 않습니다.</small></div><div class="workspace"><div class="panel results-panel"><h3 class="search-results-title">검색 결과</h3><div class="filter-line"><label for="filter">보기</label><select id="filter"><option value="all">전체</option><option value="break">55일 돌파</option><option value="near">돌파 임박</option></select></div><input id="searchCoin" type="search" autocomplete="off" placeholder="코인 이름 또는 심볼 (예: BTC)" aria-label="코인 검색"><p class="section-hint">종목을 선택하면 오른쪽 또는 아래에 상세 정보가 표시됩니다.</p><div class="mobile-list" id="mobileRows"></div><div style="overflow-x:auto"><table class="desktop-table"><thead><tr><th>종목</th><th>현재가</th><th>55일 최고</th><th>차이</th><th>상태</th><th>관심</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 <div class="details-column"><div class="panel" id="selectedPanel"><h3>🎯 선택한 종목</h3><div id="detail" class="muted">왼쪽 목록에서 종목을 선택하세요.</div><div class="line action-buttons"><button id="chart" disabled>업비트 차트 열기</button><button id="analyzeBtn" disabled>매수 분석하기</button></div><div class="panel" style="margin-top:12px;background:#0b1728"><h3>매수 계획 · 거래 등록</h3><div class="grid"><div><label for="plannedPrice">실제/예상 매수가</label><input id="plannedPrice" type="number" min="0" step="any" placeholder="매수가"></div><div><label for="plannedQty">매수 수량</label><input id="plannedQty" type="number" min="0" step="any" placeholder="자동 계산"></div></div><div id="planSummary" class="analysis-note" style="margin:10px 0">종목을 선택하면 매수 가능 수량을 계산합니다.</div><div class="line"><button id="planBtn" disabled>매수 수량 계산</button><button id="buyBtn" disabled>실제 매수 등록</button></div></div><div id="analysis" class="analysis muted" style="margin-top:14px">종목을 선택한 다음 매수 분석하기를 눌러주세요.</div></div>
@@ -146,9 +153,9 @@ main>p.muted:last-child{display:none}
 <div class="panel"><h3>📌 보유 종목 · 추적 손절</h3><p class="section-hint">조회할 때마다 새 일봉 기준의 20일 최저가를 확인하고 손절 기준을 상향 조정합니다. 실제 업비트 주문은 직접 변경해야 합니다.</p><div id="positions"></div></div><div class="panel"><h3>📒 매도 기록</h3><div id="tradeHistory" class="muted">매도 기록이 없습니다.</div></div><p class="muted"><small>신호는 현재가와 마지막 수집 시점의 55일 기준값을 비교합니다. 기준값은 주기적으로 갱신되므로 지연될 수 있습니다. 업비트 UTC 일봉은 한국시간 오전 9시 갱신됩니다. 매수 추천이나 수익 보장은 아닙니다.</small></p>
 </main><script>
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
-let data=[],chosen=null,ws=null,updated='',levelsDay='';
+let data=[],chosen=null,ws=null,updated='',levelsDay='',searched=false;
 function render(){
- const q=($('searchCoin').value||'').trim().toLowerCase(),arr=q?data.filter(x=>x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q)).sort((a,b)=>(b.market.slice(4).toLowerCase()===q)-(a.market.slice(4).toLowerCase()===q)||a.name.localeCompare(b.name,'ko')):[];
+ const q=($('searchCoin').value||'').trim().toLowerCase(),arr=(q||searched)?data.filter(x=>(!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q))&&($('filter').value==='all'||x.state===$('filter').value)).sort((a,b)=>q?((b.market.slice(4).toLowerCase()===q)-(a.market.slice(4).toLowerCase()===q)||a.name.localeCompare(b.name,'ko')):a.dist-b.dist):[];
  $('rows').replaceChildren();$('mobileRows').replaceChildren();
  for(const x of arr){
   const tr=document.createElement('tr');
@@ -165,7 +172,7 @@ function render(){
   const star=document.createElement('button');star.className='watch-star';star.textContent=window.isWatched&&window.isWatched(x.market)?'★ 관심':'☆ 관심';star.setAttribute('aria-label',x.name+' 관심 등록 또는 해제');star.onclick=e=>{e.stopPropagation();window.toggleWatchCoin(x.market)};card.querySelector('.coin-top').append(star);
   $('mobileRows').append(card);
  }
- if(!arr.length&&q){$('mobileRows').textContent=data.length?'일치하는 종목이 없습니다.':'종목 데이터를 불러오는 중입니다.'}
+ if(!arr.length&&(q||searched)){$('mobileRows').textContent=data.length?'일치하는 종목이 없습니다.':'종목 데이터를 불러오는 중입니다.'}
  $('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length
 }
 function selectCoin(x){chosen=x;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
@@ -191,7 +198,7 @@ function analyzeCoin(x){
 $('analyzeBtn').onclick=()=>{if(chosen)analyzeCoin(chosen)};
 $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='+encodeURIComponent('CRIX.UPBIT.'+chosen.market),'_blank','noopener,noreferrer')};
 function calculate(){const e=Number($('entry').value),a=Number($('atr').value);$('calcResult').textContent=$('entry').value&&$('atr').value&&Number.isFinite(e)&&Number.isFinite(a)&&e>0&&a>=0?'초기 손절가: '+fmt(e-2*a)+'원':'매수가(양수)와 ATR(0 이상)을 입력하세요.'}
-$('calculate').onclick=calculate;$('filter').onchange=render;$('searchCoin').oninput=render;
+$('calculate').onclick=calculate;$('filter').onchange=render;$('searchCoin').oninput=()=>{searched=false;$('filter').value='all';render()};$('searchCoin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('scan').click()}};
 function updatePrices(batch){const byMarket=new Map(data.map(x=>[x.market,x]));let changed=0;for(const t of batch){const x=byMarket.get(t.code);if(!x||!Number.isFinite(t.trade_price))continue;x.price=t.trade_price;x.dist=(x.high-x.price)/x.high*100;x.state=x.price>x.high?'break':x.dist>=0&&x.dist<=3?'near':'wait';changed++}if(changed){render();renderLedger();if(chosen){$('detail').textContent=chosen.name+' ('+chosen.market+')\n현재가: '+fmt(chosen.price)+'원\n55일 최고가: '+fmt(chosen.high)+'원\nATR(20): '+fmt(chosen.n)+'원\n20일 최저가: '+fmt(chosen.low20)+'원\n기준 데이터: '+updated}}}
 
 const STORE='turtle-trade-ledger-v1';
@@ -294,13 +301,13 @@ $('scan').onclick=scan;
  const header=document.createElement('nav');header.className='app-nav';header.innerHTML='<button data-page="home"><span>⌂</span>홈</button><button data-page="watch"><span>☆</span>관심</button><button data-page="trading"><span>▥</span>트레이딩</button><button data-page="holdings"><span>◉</span>보유</button>';
  main.insertBefore(header,main.children[2]);
  const home=document.createElement('section');home.id='page-home';home.className='app-page';
- home.innerHTML='<div class="page-heading search-heading"><h2>종목 검색</h2><p>코인 이름이나 심볼로 원하는 종목을 찾아보세요.</p></div>';
+ home.innerHTML='<div class="page-heading search-heading"><h2>종목 검색</h2><p>코인 이름으로 검색하거나 검색 버튼을 눌러 전체 종목을 조회하세요.</p></div>';
  const scanner=document.createElement('section');scanner.id='page-scanner';scanner.className='app-page';
  const trading=document.createElement('section');trading.id='page-trading';trading.className='app-page';
  const holdings=document.createElement('section');holdings.id='page-holdings';holdings.className='app-page';const watch=document.createElement('section');watch.id='page-watch';watch.className='app-page';const history=document.createElement('section');history.id='page-history';history.className='app-page';const settings=document.createElement('section');settings.id='page-settings';settings.className='app-page';
  main.insertBefore(home,header.nextSibling);main.insertBefore(scanner,home.nextSibling);main.insertBefore(trading,scanner.nextSibling);main.insertBefore(watch,trading);main.insertBefore(holdings,trading.nextSibling);main.insertBefore(history,trading.nextSibling);main.insertBefore(settings,history.nextSibling);
  const scanPanel=$('scan').closest('.panel'),counters=document.querySelector('section.cards'),workspace=document.querySelector('.workspace'),account=$('capital').closest('.panel'),positionPanel=$('positions').closest('.panel'),historyPanel=$('tradeHistory').closest('.panel');
- const resultsPanel=workspace.querySelector('.results-panel'),detailsColumn=workspace.querySelector('.details-column');home.append(resultsPanel,scanPanel,counters);counters.hidden=true;scanPanel.classList.add('connection-panel');scanner.append(detailsColumn);
+ const resultsPanel=workspace.querySelector('.results-panel'),detailsColumn=workspace.querySelector('.details-column');home.append(resultsPanel,scanPanel,counters);const searchControls=document.createElement('div');searchControls.className='search-controls';const field=$('searchCoin');field.before(searchControls);searchControls.append(field,$('scan'));const filterLine=resultsPanel.querySelector('.filter-line');filterLine.before(searchControls);counters.hidden=true;scanPanel.classList.add('connection-panel');scanner.append(detailsColumn);
  trading.append(account);holdings.append(positionPanel);const watchHead=document.createElement('div');watchHead.className='page-heading';watchHead.innerHTML='<h2>☆ 관심 종목</h2><p>관심 종목을 선택해 분석하거나 관심 목록에서 삭제할 수 있습니다.</p>';watch.append(watchHead);const watchRows=document.createElement('div');watchRows.id='watchRows';watch.append(watchRows);
  history.append(historyPanel);
  const tradeDetail=document.createElement('div');tradeDetail.id='tradeDetail';tradeDetail.className='panel';tradeDetail.hidden=true;holdings.append(tradeDetail);
@@ -351,6 +358,6 @@ $('scan').onclick=scan;
  const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderWatch();renderHome();if(selectedPosition&&active==='holdings'&&document.activeElement?.tagName!=='INPUT')showPosition(selectedPosition)};
  const originalSelectCoin=selectCoin;selectCoin=function(x){if(active!=='scanner'){lastListPage=active==='watch'?'watch':'home';openPage('scanner')}originalSelectCoin(x)};
  const originalScan=scan;scan=async function(){await originalScan();renderHome();renderWatch()};
- renderPositionList();renderWatch();openPage('home');scan();
+ $('scan').onclick=async()=>{searched=true;document.querySelector('#page-home .filter-line').classList.add('search-active');await scan()};renderPositionList();renderWatch();openPage('home');scan();
 })();
 </script></body></html>
