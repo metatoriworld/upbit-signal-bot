@@ -24,11 +24,12 @@ def scan_one(m):
   prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
   if len(prior)<56:return None
   high=max(x["high_price"] for x in prior[:55])
+  high20=max(x["high_price"] for x in prior[:20])
   low20=min(x["low_price"] for x in prior[:20])
   price=prices.get(m["market"])
   if not price:return None
   distance=(high-price)/high*100
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"low20":low20,"n":atr(prior),"dist":round(distance,4),"state":"break" if price>high else "near" if 0<=distance<=3 else "wait"}
+  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"low20":low20,"n":atr(prior),"dist":round(distance,4),"state":"break" if price>high else "near" if 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
