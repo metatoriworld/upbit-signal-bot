@@ -13,24 +13,26 @@ def atr(c):
 markets=[m for m in get("/market/all?is_details=false") if m["market"].startswith("KRW-")]
 prices={}
 for start in range(0,len(markets),70):
- for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t["trade_price"]
+ for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t
  time.sleep(.3)
-today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 results=[];errors=[]
 from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=80")
-  prior=[x for x in c if x["candle_date_time_kst"][:10]<today]
+  prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
   if len(prior)<5:return None
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high5=max(x["high_price"] for x in prior[:5])
   high20=max(x["high_price"] for x in prior[:20]) if len(prior)>=20 else None
   low20=min(x["low_price"] for x in prior[:20]) if len(prior)>=20 else None
-  price=prices.get(m["market"])
+  ticker=prices.get(m["market"])
+  if not ticker:return None
+  price=ticker["trade_price"]
   if not price:return None
   distance=(high-price)/high*100 if high else None
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"high":high,"high20":high20,"high5":high5,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
+  return {"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
