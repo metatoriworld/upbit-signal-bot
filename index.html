@@ -371,8 +371,8 @@ function render(){
  if(!arr.length&&(q||searched)){$('mobileRows').textContent=data.length?'일치하는 종목이 없습니다.':'종목 데이터를 불러오는 중입니다.'}
  $('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length
 }
-function selectCoin(x){activeAnalysis=null;chosen=x;manualEntry=false;$('entry').value=x.price;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · '+chosenBreakoutPeriod+'일 최고 '+fmt(chosenBreakoutPeriod===5?x.high5:chosenBreakoutPeriod===20?x.high20:x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
-let activeAnalysis=null;
+function selectCoin(x){activeAnalysis=null;manualQtyV2=false;chosen=x;manualEntry=false;$('entry').value=x.price;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · '+chosenBreakoutPeriod+'일 최고 '+fmt(chosenBreakoutPeriod===5?x.high5:chosenBreakoutPeriod===20?x.high20:x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
+let activeAnalysis=null,manualQtyV2=false;
 function updateAnalysisStop(){
  if(!activeAnalysis||!chosen||activeAnalysis.market!==chosen.market)return;
  const latest=data.find(v=>v.market===chosen.market);if(latest)chosen=latest;
@@ -489,11 +489,11 @@ function updatePlan(){
  if(stop<=0){root.textContent='초기 손절가가 0원 이하입니다. 이 조건에서는 수량을 산출하지 않습니다.';$('plannedQty').value='';return}
  const riskQty=Math.max(0,Math.floor(riskBudget/(2*atr)*1e8)/1e8);
  const cashQty=Math.max(0,Math.floor(cash/(entry*(1+feeRate()))*1e8)/1e8);
- const qty=Math.min(riskQty,cashQty);
+ const maxQty=Math.min(riskQty,cashQty),entered=Number($('plannedQty').value),qty=manualQtyV2&&Number.isFinite(entered)&&entered>0?entered:manualQtyV2?0:maxQty;
  root.replaceChildren();
  if(!Number.isFinite(funds.capital)||!(funds.capital>0)||!Number.isFinite(funds.risk)||funds.risk<=0||funds.risk>100){root.textContent=funds.direct?'위 운용금액과 거래당 허용 손실률을 입력하면 자동 계산됩니다.':'프로젝트 운용자금 또는 위험 한도를 확인하세요.';$('plannedQty').value='';return}
- const grid=document.createElement('div');grid.className='analysis-grid';addMetric(grid,'예상 매수금액',fmt(qty*entry)+'원','up');addMetric(grid,'총 결제금액 (수수료 포함)',fmt(qty*entry*(1+feeRate()))+'원');addMetric(grid,'초기 손절 예상 손실 (수수료 제외)',fmt(qty*2*atr)+'원','bad');addMetric(grid,'계산된 최대 수량',fmt(qty)+'개','up');addMetric(grid,'거래당 허용 손실',fmt(riskBudget)+'원');addMetric(grid,'사용 가능 현금',fmt(cash)+'원');addMetric(grid,'현재 총 운용자산',fmt(funds.capital)+'원');root.append(grid);const note=document.createElement('p');note.textContent=funds.name+' · 거래당 위험 '+funds.risk+'% · 수수료 별도';root.append(note);
- $('plannedQty').value=qty>0?qty:'';
+ const grid=document.createElement('div');grid.className='analysis-grid';addMetric(grid,'예상 매수금액',fmt(qty*entry)+'원','up');addMetric(grid,'총 결제금액 (수수료 포함)',fmt(qty*entry*(1+feeRate()))+'원');addMetric(grid,'초기 손절 예상 손실 (수수료 제외)',fmt(qty*2*atr)+'원','bad');addMetric(grid,'계산된 최대 수량',fmt(maxQty)+'개','up');addMetric(grid,'거래당 허용 손실',fmt(riskBudget)+'원');addMetric(grid,'사용 가능 현금',fmt(cash)+'원');addMetric(grid,'현재 총 운용자산',fmt(funds.capital)+'원');root.append(grid);const note=document.createElement('p');note.textContent=funds.name+' · 거래당 위험 '+funds.risk+'% · 손절 손실은 수수료 제외'+(qty>maxQty?' · ⚠ 입력 수량이 계산 한도를 초과합니다.':'');root.append(note);
+ if(!manualQtyV2)$('plannedQty').value=qty>0?qty:'';
 }
 function exitLowV2(x,period){return period===20?x.low10:period===55?x.low20:null}
 function refreshStops(){
@@ -537,7 +537,7 @@ function renderLedger(){
 }
 $('capital').value=ledger.capital||'';$('riskPct').value=ledger.risk;
 $('saveSettings').onclick=()=>{const c=Number($('capital').value),risk=Number($('riskPct').value);if(!Number.isFinite(c)||c<=0||!Number.isFinite(risk)||risk<=0||risk>100){alert('운용자금과 위험 비율을 확인하세요.');return}if(ledger.positions.length||ledger.history.length){if(!confirm('거래 기록이 있는 상태에서 초기 자금을 변경하면 잔고와 수익률도 바뀝니다. 계속할까요?'))return}ledger.capital=c;ledger.risk=risk;saveLedger();renderLedger();updatePlan()};
-$('planBtn').onclick=updatePlan;$('plannedPrice').oninput=()=>{manualEntry=true;$('entry').value=$('plannedPrice').value;updatePlan();calculate()};
+$('planBtn').onclick=()=>{manualQtyV2=false;updatePlan()};$('plannedQty').oninput=()=>{manualQtyV2=true;updatePlan()};$('plannedPrice').onchange=()=>{if(chosen&&Number($('plannedPrice').value)>0)analyzeCoin(chosen)};$('plannedPrice').oninput=()=>{manualEntry=true;$('entry').value=$('plannedPrice').value;updatePlan();calculate()};
 $('buyBtn').onclick=()=>{
  const funds=sizingFunds();if(funds.direct){alert('직접 금액 입력은 참고 계산입니다. 실제 매수 기록은 프로젝트를 선택하세요.');return}if(!chosen||funds.capital<=0){alert('먼저 투자금을 설정하고 종목을 선택하세요.');return}
  const entry=Number($('plannedPrice').value),qty=Number($('plannedQty').value),atr=Number(chosen.n);
@@ -551,7 +551,7 @@ $('buyBtn').onclick=()=>{
  if(chosenBreakoutPeriod===5){alert('5일 돌파는 참고용입니다. 터틀 시스템 1(20일) 또는 2(55일)을 선택하세요.');return}
  if(chosen.atrMethod!=='wilder20'||!(Number(exitLowV2(chosen,chosenBreakoutPeriod))>0)){alert('새 터틀 일봉 데이터가 준비되지 않았습니다. 최신 데이터를 갱신하세요.');return}
  ledger.positions.push({period:chosenBreakoutPeriod,atrAtEntry:atr,projectId:document.getElementById('projectBuySelect')?.value||'',id:Date.now()+'-'+Math.random(),market:chosen.market,name:chosen.name,entry,qty,initialStop,stop:initialStop,lastDay:'',lastPrice:chosen.price,date:new Date().toLocaleString('ko-KR')});
- saveLedger();refreshStops();renderLedger();updatePlan();$('positions').scrollIntoView({behavior:'smooth',block:'start'})
+ saveLedger();refreshStops();renderLedger();manualQtyV2=false;updatePlan();openPage('holdings');
 };
 renderLedger();
 
@@ -566,7 +566,7 @@ async function scan(){
   const snapshotStale=!Number.isFinite(snapshotAge)||snapshotAge>45*60*1000;
   const missing20=!d.results.some(x=>Number(x.high20)>0);
   if(snapshotStale||missing20){const problems=[snapshotStale?'기준 데이터가 45분 이상 갱신되지 않았습니다':'',missing20?'20일 최고가 데이터가 없습니다':''].filter(Boolean).join(' · ');$('status').textContent='⚠ '+problems;}
-  const old=new Map(data.map(x=>[x.market,x]));data=d.results.map(x=>{const y=old.get(x.market);return {...x,atrDay:levelsDay,atrMethod:d.atr_method||'legacy',...(y&&y.liveAt&&y.liveAt>=Number(x.liveAt||0)?{price:y.price,liveAt:y.liveAt,changeRate:y.changeRate,changePrice:y.changePrice,volume24:y.volume24}:{})}});if(previous){chosen=data.find(x=>x.market===previous.market)||previous;updateAnalysisStop();updatePlan()}refreshStops();render();renderLedger();
+  const old=new Map(data.map(x=>[x.market,x]));data=d.results.map(x=>{const y=old.get(x.market);return {...x,atrDay:levelsDay,atrMethod:d.atr_method||'legacy',...(y&&y.liveAt&&y.liveAt>=Number(x.liveAt||0)?{price:y.price,liveAt:y.liveAt,changeRate:y.changeRate,changePrice:y.changePrice,volume24:y.volume24}:{})}});if(previous){chosen=data.find(x=>x.market===previous.market)||previous;if(chosen.n!==previous.n||chosen.atrMethod!==previous.atrMethod||chosen.atrDay!==previous.atrDay){const preserved=manualEntry;manualEntry=true;analyzeCoin(chosen);manualEntry=preserved}else{updateAnalysisStop();updatePlan()}}refreshStops();render();renderLedger();
   $('status').textContent=(snapshotStale||missing20?'⚠ 기준 데이터 확인 필요 · ':'')+'기준 데이터 '+updated+' · 업비트 현재가 연결 중';
   ws=new WebSocket('wss://api.upbit.com/websocket/v1');
   ws.binaryType='arraybuffer';
@@ -636,7 +636,7 @@ $('scan').onclick=scan;
   const metrics=document.createElement('div');metrics.className='analysis-grid';
   for(const [label,val,cls] of [['매수가',fmt(p.entry)+'원',''],['보유 수량',fmt(p.qty),''],['현재가',fmt(price)+'원',''],['초기 손절가',fmt(p.initialStop)+'원','bad'],['현재 청산 기준',fmt(p.stop)+'원','bad'],[(p.period===20?'10일':'20일')+' 기준 갱신일',p.lastDay||'미확인',''],['평가손익',fmt((price-p.entry)*p.qty)+'원',(price-p.entry)<0?'bad':'up']])addMetric(metrics,label,val,cls);
   content.append(metrics);metrics.id='livePositionMetrics';const trigger=document.createElement('p');trigger.id='positionTrigger';trigger.className='analysis-note';content.append(trigger);updatePositionLiveV2();
-  const note=document.createElement('p');note.className='analysis-note';note.textContent='손절가는 검색 데이터를 갱신할 때 상향 조정됩니다. 업비트 조건부 주문은 직접 수정하세요.';content.append(note);
+  const note=document.createElement('p');note.className='analysis-note';note.textContent='초기 손절가는 고정됩니다. 신규 터틀 거래의 현재 청산 기준은 완료 일봉에 맞춰 갱신됩니다. 업비트 주문은 직접 실행하세요.';content.append(note);
   const priceInput=document.createElement('input');priceInput.type='number';priceInput.min='0';priceInput.step='any';priceInput.value=price;priceInput.setAttribute('aria-label','실제 매도 체결가');
   const label=document.createElement('label');label.textContent='매도가 (실제 체결 후 확인)';content.append(label,priceInput);
   const quoteNote=document.createElement('p');quoteNote.className='muted';quoteNote.style.fontSize='12px';quoteNote.textContent='입력값은 현재 참고 시세입니다. 매도 기록 전 실제 체결가로 확인하세요.';
@@ -691,7 +691,7 @@ $('scan').onclick=scan;
  let directModeChosen=false;
  function syncSizingMode(){const direct=!projectBuySelect.value;directFundsBox.hidden=!direct;$('buyBtn').disabled=direct||!chosen;if(chosen)updatePlan()}
  sizingFunds=function(){const p=projects.find(v=>v.id===projectBuySelect.value);if(!p){const capital=Number($('directCapital').value),risk=Number($('directRisk').value);return {capital,cash:capital,risk,name:'직접 입력 · 참고 계산',direct:true}}const a=projectBalancesV2(p);return {capital:a.capital,cash:Math.max(0,a.cash),risk:Number(p.risk)||ledger.risk,name:p.name,direct:false}};
- projectBuySelect.onchange=()=>{directModeChosen=!projectBuySelect.value;if(projectBuySelect.value)activeProject=projectBuySelect.value;syncSizingMode()};
+ projectBuySelect.onchange=()=>{manualQtyV2=false;directModeChosen=!projectBuySelect.value;if(projectBuySelect.value)activeProject=projectBuySelect.value;syncSizingMode()};
  $('directCapital').oninput=$('directRisk').oninput=()=>updatePlan();
  updateProjectBuySelect();syncSizingMode();
  function renderProjectCapitalV2(){const root=$('projectCapitalSummary'),p=projects.find(v=>v.id===activeProject);if(!root||!p)return;const a=projectBalancesV2(p);root.replaceChildren();for(const [label,v] of [['초기 자본금',p.start],['현재 총자산',a.capital],['사용 가능 현금',a.cash],['보유 평가금액',a.marketValue],['실현손익',a.realized+a.externalPnl],['미실현손익 (매수 수수료 반영)',a.unrealized],['순 추가 입출금',a.flows],['목표금액',p.goal]])addMetric(root,label,money(v),v<0?'bad':'');}
@@ -776,7 +776,7 @@ $('scan').onclick=scan;
   const profit=projects.reduce((s,p)=>s+projectBalancesV2(p).realized+projectBalancesV2(p).externalPnl,0);
   const summary=document.createElement('div');summary.className='panel';
   summary.innerHTML='<h3>전체 자금</h3>';
-  for(const [k,v] of [['순입금액',money(net)],['프로젝트 시작금 합계',money(allocated)],['프로젝트 현재 자산 합계',money(totalEquity)],['프로젝트 확정 수익·손실',money(profit)],['프로젝트 합산 수익률',allocated>0?(profit/allocated*100).toFixed(2)+'%':'—'],['미배정 자금 (입출금 기준)',money(net-allocated)]]){const row=document.createElement('div');row.className='finance-row';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;row.append(a,b);summary.append(row)}
+  for(const [k,v] of [['순입금액',money(net)],['프로젝트 시작금 합계',money(allocated)],['프로젝트 현재 자산 합계',money(totalEquity)],['프로젝트 확정 수익·손실',money(profit)],['프로젝트 합산 수익률',allocated>0?(profit/allocated*100).toFixed(2)+'%':'—'],['프로젝트 가용 현금',money(projects.reduce((s,p)=>s+projectBalancesV2(p).cash,0))]]){const row=document.createElement('div');row.className='finance-row';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;row.append(a,b);summary.append(row)}
   const warning=document.createElement('p');warning.className='muted';warning.textContent='프로젝트 자산은 보유 평가금액, 현금, 실현손익을 반영합니다. 전역 입출금은 별도 참고 기록이며 프로젝트에 추가 입출금을 직접 기록하세요. 입출금 기록은 실제 은행·거래소 거래를 실행하지 않습니다.';summary.append(warning);financePage.append(summary);
   const form=document.createElement('div');form.className='panel';const name=document.createElement('h3');name.textContent='입출금 기록';form.append(name);
   const amount=document.createElement('input');amount.type='number';amount.min='1';amount.placeholder='금액 (원)';amount.setAttribute('aria-label','입출금 금액');form.append(amount);
@@ -785,7 +785,7 @@ $('scan').onclick=scan;
   form.append(actions);financePage.append(form);
   const per=document.createElement('div');per.className='panel';const ptitle=document.createElement('h3');ptitle.textContent='프로젝트별 수익률';per.append(ptitle);
   if(!projects.length){const p=document.createElement('p');p.textContent='등록된 프로젝트가 없습니다.';per.append(p)}
-  for(const p of projects){const row=document.createElement('button');row.className='finance-project';const gain=equity(p)-p.start;row.textContent=p.name+' · '+money(equity(p))+' · '+(gain>=0?'+':'')+(gain/p.start*100).toFixed(2)+'%';row.onclick=()=>{activeProject=p.id;openPage('projects')};per.append(row)}
+  for(const p of projects){const row=document.createElement('button');row.className='finance-project';const gain=equity(p)-p.start-projectBalancesV2(p).flows;row.textContent=p.name+' · '+money(equity(p))+' · '+(gain>=0?'+':'')+(gain/p.start*100).toFixed(2)+'%';row.onclick=()=>{activeProject=p.id;openPage('projects')};per.append(row)}
   financePage.append(per);
   const logs=document.createElement('div');logs.className='panel';const ltitle=document.createElement('h3');ltitle.textContent='입출금 내역';logs.append(ltitle);
   for(const [type,label] of [['deposits','입금'],['withdrawals','출금']])for(const item of finance[type]){const line=document.createElement('div');line.className='finance-row';const t=document.createElement('span');t.textContent=label+' · '+item.date+' · '+money(item.amount);const del=document.createElement('button');del.textContent='삭제';del.onclick=()=>{finance[type]=finance[type].filter(x=>x.id!==item.id);financeSave();financeRender()};line.append(t,del);logs.append(line)}
@@ -806,7 +806,7 @@ $('scan').onclick=scan;
  const reload=$('scan');reload.textContent='↻ KRW 새로고침';reload.type='button';quoteBar.append(quoteState,reload);exchangeControls.after(quoteBar);
  const syncQuoteState=()=>{const s=$('status').textContent;quoteConnection.textContent=s;quoteConnection.classList.toggle('connected',s.includes('실시간 시세 연결됨'));};
  new MutationObserver(syncQuoteState).observe($('status'),{childList:true,characterData:true,subtree:true});syncQuoteState();
- const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);updateAnalysisStop();updatePositionLiveV2();if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
+ const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);updateAnalysisStop();updatePositionLiveV2();if(chosen&&active==='scanner')updatePlan();if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
  field.placeholder='⌕  코인명/심볼 검색';
  const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';quoteBar.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
@@ -876,7 +876,7 @@ $('scan').onclick=scan;
  };
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.page==='home'){exchangeSort='all';columnSort='';$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t.id==='exchangeAll'));refreshLabel();}openPage(b.dataset.page)});
  const oldRender=render;render=function(){oldRender();if(active==='home')renderExchange()};
- const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
+ const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(projects.length){const summaries=projects.map(projectBalancesV2),sum=k=>summaries.reduce((s,v)=>s+v[k],0);const root=$('accountSummary');root.replaceChildren();for(const [label,v] of [['프로젝트 초기 자본금 합계',projects.reduce((s,v)=>s+Number(v.start),0)],['현재 총자산',sum('capital')],['사용 가능 현금',sum('cash')],['보유 평가금액',sum('marketValue')],['실현손익',sum('realized')+sum('externalPnl')],['미실현손익',sum('unrealized')]])addMetric(root,label,fmt(v)+'원',v<0?'bad':'')}if(active==='finance'&&!financePage.contains(document.activeElement))financeRender()};
  const oldScan2=scan;scan=async function(){await oldScan2();renderExchange();updateAnalysisStop();updatePositionLiveV2()};
 
  $('scan').onclick=async()=>{searched=true;await scan();refreshLabel();renderExchange()};renderPositionList();renderWatch();openPage('home');scan();setInterval(()=>{if(!$('scan').disabled)scan()},60000);
