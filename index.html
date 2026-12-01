@@ -358,7 +358,7 @@ function render(){
  if(!arr.length&&(q||searched)){$('mobileRows').textContent=data.length?'일치하는 종목이 없습니다.':'종목 데이터를 불러오는 중입니다.'}
  $('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length
 }
-function selectCoin(x){chosen=x;manualEntry=false;$('entry').value=x.price;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
+function selectCoin(x){activeAnalysis=null;chosen=x;manualEntry=false;$('entry').value=x.price;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
 let activeAnalysis=null;
 function updateAnalysisStop(){
  if(!activeAnalysis||!chosen||activeAnalysis.market!==chosen.market)return;
@@ -373,17 +373,17 @@ function updateAnalysisStop(){
 function analyzeCoin(x){
  selectCoin(x);
  const period=chosenBreakoutPeriod,price=Number(x.price),high=Number(period===5?x.high5:period===20?x.high20:x.high),atr=Number(x.n),low=Number(x.low20);
- const valid=[price,high,atr,low].every(Number.isFinite)&&price>0&&high>0&&atr>0&&low>0;
- if(!valid){$('analysis').textContent='분석 불가: 시세 또는 ATR 데이터가 올바르지 않습니다.';return}
+ const valid=[price,high,atr].every(Number.isFinite)&&price>0&&high>0&&atr>0;
+ if(!valid){$('analysis').textContent='분석 불가: 선택한 기간 최고가 또는 ATR(20) 데이터가 부족합니다. 상장 후 완료된 일봉이 21개 이상 필요합니다.';return}
  const stop=price-2*atr,dist=(price-high)/high*100;
- activeAnalysis={market:x.market,initial:stop,trailing:Math.max(stop,low)};
+ activeAnalysis={market:x.market,initial:stop,trailing:Number.isFinite(low)&&low>0?Math.max(stop,low):stop};
  const state=price>high?period+'일 돌파 조건 충족':price>=high*.97?'돌파 임박 · 아직 매수 조건 미충족':'매수 조건 미충족';
  const tone=price>high?'up':price>=high*.97?'near':'';
  const risk=stop>0?((price-stop)/price*100).toFixed(2)+'%':'계산 불가';
  const root=$('analysis');root.replaceChildren();
  const banner=document.createElement('div');banner.className='analysis-status '+tone;banner.textContent=state;root.append(banner);
  const grid=document.createElement('div');grid.className='analysis-grid';
- const metrics=[['가정 매수가',fmt(price)+'원',''],[period+'일 최고가',fmt(high)+'원',''],['ATR (20)',fmt(atr)+'원',''],['초기 손절가',fmt(stop)+'원','bad'],['추적 손절가',fmt(activeAnalysis.trailing)+'원','bad'],['실시간 현재가',fmt(price)+'원',''],['20일 최저가',fmt(low)+'원',''],['손절까지 하락폭',risk,'bad']];
+ const metrics=[['가정 매수가',fmt(price)+'원',''],[period+'일 최고가',fmt(high)+'원',''],['ATR (20)',fmt(atr)+'원',''],['초기 손절가',fmt(stop)+'원','bad'],['추적 손절가',fmt(activeAnalysis.trailing)+'원','bad'],['실시간 현재가',fmt(price)+'원',''],['20일 최저가',Number.isFinite(low)&&low>0?fmt(low)+'원':'데이터 부족',''],['손절까지 하락폭',risk,'bad']];
  for(const [label,value,cls] of metrics){const item=document.createElement('div');item.className='metric';const caption=document.createElement('small');caption.textContent=label;const val=document.createElement('b');val.className=cls;val.textContent=value;item.append(caption,val);grid.append(item)}
  root.append(grid);
  for(const [index,id] of [[4,'analysisTrailingStop'],[5,'analysisLivePrice']])grid.children[index]?.querySelector('b')?.setAttribute('id',id);
@@ -777,7 +777,7 @@ $('scan').onclick=scan;
    const name=document.createElement('button');name.className='exchange-name';
    const label=document.createElement('strong');label.textContent=x.name;
    const symbol=document.createElement('small');symbol.textContent=x.market.slice(4)+'/KRW';
-   name.append(label,symbol);name.onclick=()=>{activeAnalysis=null;selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
+   name.append(label,symbol);name.onclick=()=>{activeAnalysis=null;chosenBreakoutPeriod=period||55;selectCoin(x)};
    const price=document.createElement('button');price.className='exchange-quote';
    const priceValue=document.createElement('strong');priceValue.textContent=fmt(x.price);
    const signal=document.createElement('small');const high55=Number(period===5?x.high5:period===20?x.high20:x.high),priceNow=Number(x.price);const isBreak55=period>0&&high55>0&&priceNow>high55;const isNear55=period>0&&high55>0&&priceNow<=high55&&priceNow>=high55*0.97;signal.textContent=isBreak55?period+'일 돌파':isNear55?period+'일 임박':'';
@@ -786,8 +786,8 @@ $('scan').onclick=scan;
    const change=document.createElement('button');change.className='exchange-change';
    const changeValue=document.createElement('strong');changeValue.textContent=Number.isFinite(x.changeRate)?(x.changeRate>0?'+':'')+x.changeRate.toFixed(2)+'%':'—';
    const changeWon=document.createElement('small');changeWon.textContent=Number.isFinite(x.changePrice)?(x.changePrice>0?'+':'')+fmt(x.changePrice):'';
-   change.append(changeValue,changeWon);change.onclick=()=>selectCoin(x);
-   const volume=document.createElement('button');volume.className='exchange-volume';volume.textContent=Number.isFinite(x.volume24)?Math.round(x.volume24/1e6).toLocaleString('ko-KR')+'백만':'—';volume.onclick=()=>selectCoin(x);
+   change.append(changeValue,changeWon);change.onclick=()=>{activeAnalysis=null;chosenBreakoutPeriod=period||55;selectCoin(x)};
+   const volume=document.createElement('button');volume.className='exchange-volume';volume.textContent=Number.isFinite(x.volume24)?Math.round(x.volume24/1e6).toLocaleString('ko-KR')+'백만':'—';volume.onclick=()=>{activeAnalysis=null;chosenBreakoutPeriod=period||55;selectCoin(x)};
    const tone=Number(x.changeRate);if(Number.isFinite(x.changeRate)){price.classList.add(tone>0?'market-rise':tone<0?'market-fall':'market-flat');change.classList.add(tone>0?'market-rise':tone<0?'market-fall':'market-flat')}
    const nameCell=document.createElement('div');nameCell.className='exchange-name-cell';
    const star=document.createElement('button');star.type='button';star.className='exchange-favorite';const watched=isWatched(x.market);star.textContent=watched?'★':'☆';star.classList.toggle('marked',watched);star.setAttribute('aria-label',x.name+(watched?' 관심 해제':' 관심 추가'));star.setAttribute('aria-pressed',String(watched));star.onclick=e=>{e.stopPropagation();toggleWatch(x.market)};
