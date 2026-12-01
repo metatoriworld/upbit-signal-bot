@@ -226,6 +226,12 @@ main{padding-left:0;padding-right:0}
 .app-nav button{color:#d5e4f5!important}
 .app-nav button.active{color:#fff!important}
 @media(max-width:420px){#page-home .exchange-name strong{font-size:13px}#page-home .exchange-quote strong,#page-home .exchange-change strong{font-size:12px}#page-home .exchange-volume{font-size:11px!important}#page-home .exchange-head{font-size:10px}}
+</style><style>
+/* Home starts directly with search, without the redundant title or header controls. */
+#page-home .search-heading{display:none!important}
+#page-home .results-panel{margin-top:0!important}
+#page-home .search-controls{margin-top:0!important}
+#page-home .exchange-controls button{font-size:13px}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
@@ -439,7 +445,7 @@ $('scan').onclick=scan;
  const header=document.createElement('nav');header.className='app-nav';header.innerHTML='<button data-page="home"><span>⌂</span>홈</button><button data-page="watch"><span>☆</span>관심</button><button data-page="trading"><span>▥</span>트레이딩</button><button data-page="holdings"><span>◉</span>보유</button>';
  main.insertBefore(header,main.children[2]);
  const home=document.createElement('section');home.id='page-home';home.className='app-page';
- home.innerHTML='<div class="page-heading search-heading"><h2>종목 검색</h2><p>코인 이름으로 검색하거나 검색 버튼을 눌러 전체 종목을 조회하세요.</p></div>';
+ home.innerHTML='';
  const scanner=document.createElement('section');scanner.id='page-scanner';scanner.className='app-page';
  const trading=document.createElement('section');trading.id='page-trading';trading.className='app-page';
  const holdings=document.createElement('section');holdings.id='page-holdings';holdings.className='app-page';const watch=document.createElement('section');watch.id='page-watch';watch.className='app-page';const history=document.createElement('section');history.id='page-history';history.className='app-page';const settings=document.createElement('section');settings.id='page-settings';settings.className='app-page';
@@ -627,12 +633,12 @@ $('scan').onclick=scan;
  morePage.innerHTML='<h2>더보기</h2><div class="panel"><button data-go="trading">트레이딩 자금 설정</button><button data-go="holdings">전체 보유 종목</button><button data-go="history">전체 매매 내역</button></div>';
  morePage.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
  const exchangeControls=document.createElement('div');exchangeControls.className='exchange-controls';
- exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTurtle">55일 돌파 ↑</button><button id="exchangeNear">돌파 임박 ↑</button><span id="exchangeCount"></span>';
+ exchangeControls.innerHTML='<button id="exchangeAll" class="active">KRW</button><button id="exchangeTurtle">55일 돌파</button><button id="exchangeNear">돌파 임박</button><span id="exchangeCount"></span>';
  searchControls.after(exchangeControls);
+ field.placeholder='⌕  코인명/심볼 검색';
  const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<span>한글명 ↕</span><span>현재가 ↕</span><span>전일대비 ↕</span><span>거래대금 ↕</span>';exchangeControls.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
- home.querySelector('.search-heading h2').textContent='거래소';
- home.querySelector('.search-heading p').textContent='';
+ 
  resultsPanel.querySelector('.desktop-table').hidden=true;
  $('mobileRows').hidden=true;filterLine.hidden=true;scanPanel.hidden=true;
  let exchangeSort='all';
