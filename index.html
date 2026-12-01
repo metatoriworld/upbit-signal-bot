@@ -788,7 +788,7 @@ $('scan').onclick=scan;
   exchangeHead.querySelectorAll('button').forEach(button=>{const key=button.dataset.sort;button.textContent=sortLabels[key]+' '+(columnSort===key?(columnDirection==='asc'?'▲':'▼'):'↕');button.classList.toggle('active',columnSort===key)});
   $('exchangeCount').textContent=arr.length+'종목';
   const list=$('exchangeList');list.replaceChildren();
-  if(!arr.length){list.textContent=!data.length?'종목 데이터를 불러오는 중입니다.':q?'검색 결과가 없습니다.':exchangeSort==='break'?'현재 55일 돌파 종목이 없습니다.':exchangeSort==='near'?'현재 돌파 임박 종목이 없습니다.':'표시할 종목이 없습니다.';return}
+  if(!arr.length){list.textContent=exchangeSort==='all'&&!data.length?'종목 데이터를 불러오는 중입니다.':'';return}
   const fragment=document.createDocumentFragment();
   appendMarketRows(arr,fragment);
   list.append(fragment);
