@@ -6,7 +6,7 @@ on:
       - "scan.py"
       - ".github/workflows/turtle.yml"
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,7 +22,20 @@ jobs:
         with:
           python-version: "3.12"
       - name: Fetch Upbit public market data
-        run: python scan.py
+        run: python -u scan.py
+      - name: Verify all breakout reference fields
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open("data.json",encoding="utf-8"))
+          rows=d["results"]
+          for field in ("high5","high20","high"):
+              count=sum(isinstance(x.get(field),(int,float)) and x[field]>0 for x in rows)
+              print(f"{field}: {count}/{len(rows)}")
+          assert rows and all(isinstance(x.get("high5"),(int,float)) and x["high5"]>0 for x in rows)
+          assert any(isinstance(x.get("high20"),(int,float)) and x["high20"]>0 for x in rows)
+          assert any(isinstance(x.get("high"),(int,float)) and x["high"]>0 for x in rows)
+          PY
       - name: Commit fresh data
         run: |
           git config user.name "github-actions[bot]"
