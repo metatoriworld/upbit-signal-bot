@@ -747,7 +747,7 @@ $('scan').onclick=scan;
  const quoteConnection=document.createElement('span');quoteConnection.className='quote-connection';
  const quoteTime=document.createElement('small');quoteTime.textContent='최근 시세 수신: 대기 중';
  quoteState.append(quoteConnection,quoteTime);
- const reload=$('scan');reload.textContent='↻ 새로고침';reload.type='button';quoteBar.append(quoteState,reload);exchangeControls.after(quoteBar);
+ const reload=$('scan');reload.textContent='↻ KRW 새로고침';reload.type='button';quoteBar.append(quoteState,reload);exchangeControls.after(quoteBar);
  const syncQuoteState=()=>{const s=$('status').textContent;quoteConnection.textContent=s;quoteConnection.classList.toggle('connected',s.includes('실시간 시세 연결됨'));};
  new MutationObserver(syncQuoteState).observe($('status'),{childList:true,characterData:true,subtree:true});syncQuoteState();
  const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
@@ -782,6 +782,7 @@ $('scan').onclick=scan;
 
  }
  let exchangeSort='all',columnSort='',columnDirection='desc';
+ const refreshLabel=()=>{reload.textContent='↻ '+(exchangeSort==='break20'?'20일':exchangeSort==='break'?'55일':'KRW')+' 새로고침'};
  const sortLabels={name:'한글명',price:'현재가',change:'전일대비',volume:'거래대금'};
  let watchColumnSort='volume',watchColumnDirection='desc';const watchColumns=exchangeHead.cloneNode(true);$('watchRows').before(watchColumns);watchHead.innerHTML='<h2>관심</h2>';watchColumns.addEventListener('click',e=>{const b=e.target.closest('button[data-sort]');if(!b)return;const k=b.dataset.sort;if(watchColumnSort===k)watchColumnDirection=watchColumnDirection==='asc'?'desc':'asc';else{watchColumnSort=k;watchColumnDirection=k==='name'?'asc':'desc'}renderWatch()});
  exchangeHead.addEventListener('click',event=>{const button=event.target.closest('button[data-sort]');if(!button)return;event.preventDefault();const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
@@ -805,7 +806,7 @@ $('scan').onclick=scan;
   }
   list.append(fragment);
  }
- for(const [id,sort] of [['exchangeAll','all'],['exchangeTwenty','break20'],['exchangeTurtle','break']])$(id).onclick=()=>{exchangeSort=sort;columnSort='';if(sort==='all')$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));renderExchange()};
+ for(const [id,sort] of [['exchangeAll','all'],['exchangeTwenty','break20'],['exchangeTurtle','break']])$(id).onclick=()=>{exchangeSort=sort;columnSort='';if(sort==='all')$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));refreshLabel();renderExchange()};
  $('searchCoin').addEventListener('input',renderExchange);
  const beforeOpen=openPage;openPage=function(page){
   if(page==='finance'||page==='more'){
@@ -817,11 +818,11 @@ $('scan').onclick=scan;
   financePage.hidden=true;morePage.hidden=true;beforeOpen(page);
   if(page==='home')renderExchange();
  };
- header.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.page==='home'){exchangeSort='all';columnSort='';$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t.id==='exchangeAll'));}openPage(b.dataset.page)});
+ header.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.page==='home'){exchangeSort='all';columnSort='';$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t.id==='exchangeAll'));refreshLabel();}openPage(b.dataset.page)});
  const oldRender=render;render=function(){oldRender();if(active==='home')renderExchange()};
  const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
  const oldScan2=scan;scan=async function(){await oldScan2();renderExchange()};
 
- $('scan').onclick=async()=>{searched=true;await scan()};renderPositionList();renderWatch();openPage('home');scan();
+ $('scan').onclick=async()=>{searched=true;await scan();refreshLabel();renderExchange()};renderPositionList();renderWatch();openPage('home');scan();
 })();
 </script></body></html>
