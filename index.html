@@ -359,22 +359,36 @@ function render(){
  $('break').textContent=data.filter(x=>x.state==='break').length;$('near').textContent=data.filter(x=>x.state==='near').length;$('done').textContent=data.length
 }
 function selectCoin(x){chosen=x;manualEntry=false;$('entry').value=x.price;$('detail').textContent=x.name+' ('+x.market+')\n현재가 '+fmt(x.price)+'원 · 55일 최고 '+fmt(x.high)+'원\nATR(20) '+fmt(x.n)+'원 · 20일 최저 '+fmt(x.low20)+'원\n기준 데이터 '+updated;$('atr').value=x.n;$('plannedPrice').value=x.price;$('planBtn').disabled=false;$('buyBtn').disabled=false;updatePlan();$('chart').disabled=false;$('analyzeBtn').disabled=false;$('analysis').textContent='매수 분석하기 버튼을 누르면 아래에 자동 분석 결과가 표시됩니다.';calculate()}
+let activeAnalysis=null;
+function updateAnalysisStop(){
+ if(!activeAnalysis||!chosen||activeAnalysis.market!==chosen.market)return;
+ const initial=activeAnalysis.initial,low=Number(chosen.low20);
+ const candidate=Number.isFinite(low)&&low>0?Math.max(initial,low):initial;
+ activeAnalysis.trailing=Math.max(activeAnalysis.trailing,candidate);
+ const trailing=$('analysisTrailingStop'),current=$('analysisLivePrice'),status=$('analysisStopStatus');
+ if(trailing)trailing.textContent=fmt(activeAnalysis.trailing)+'원';
+ if(current)current.textContent=fmt(chosen.price)+'원';
+ if(status)status.textContent=Number(chosen.price)<=activeAnalysis.trailing?'⚠ 손절 기준 도달':'손절 기준 미도달';
+}
 function analyzeCoin(x){
  selectCoin(x);
  const period=chosenBreakoutPeriod,price=Number(x.price),high=Number(period===5?x.high5:period===20?x.high20:x.high),atr=Number(x.n),low=Number(x.low20);
  const valid=[price,high,atr,low].every(Number.isFinite)&&price>0&&high>0&&atr>0&&low>0;
  if(!valid){$('analysis').textContent='분석 불가: 시세 또는 ATR 데이터가 올바르지 않습니다.';return}
  const stop=price-2*atr,dist=(price-high)/high*100;
+ activeAnalysis={market:x.market,initial:stop,trailing:Math.max(stop,low)};
  const state=price>high?period+'일 돌파 조건 충족':price>=high*.97?'돌파 임박 · 아직 매수 조건 미충족':'매수 조건 미충족';
  const tone=price>high?'up':price>=high*.97?'near':'';
  const risk=stop>0?((price-stop)/price*100).toFixed(2)+'%':'계산 불가';
  const root=$('analysis');root.replaceChildren();
  const banner=document.createElement('div');banner.className='analysis-status '+tone;banner.textContent=state;root.append(banner);
  const grid=document.createElement('div');grid.className='analysis-grid';
- const metrics=[['가정 매수가',fmt(price)+'원',''],[period+'일 최고가',fmt(high)+'원',''],['ATR (20)',fmt(atr)+'원',''],['초기 손절가',fmt(stop)+'원','bad'],['20일 최저가',fmt(low)+'원',''],['손절까지 하락폭',risk,'bad']];
+ const metrics=[['가정 매수가',fmt(price)+'원',''],[period+'일 최고가',fmt(high)+'원',''],['ATR (20)',fmt(atr)+'원',''],['초기 손절가',fmt(stop)+'원','bad'],['추적 손절가',fmt(activeAnalysis.trailing)+'원','bad'],['실시간 현재가',fmt(price)+'원',''],['20일 최저가',fmt(low)+'원',''],['손절까지 하락폭',risk,'bad']];
  for(const [label,value,cls] of metrics){const item=document.createElement('div');item.className='metric';const caption=document.createElement('small');caption.textContent=label;const val=document.createElement('b');val.className=cls;val.textContent=value;item.append(caption,val);grid.append(item)}
  root.append(grid);
- const note=document.createElement('div');note.className='analysis-note';note.textContent='현재가를 가정 매수가로 사용한 계산입니다. 실제 체결가는 아래 계산기에서 수정하세요. 20일 최저가는 참고값이며 보유 중 청산 기준은 별도로 갱신해야 합니다.';root.append(note);
+ for(const [index,id] of [[4,'analysisTrailingStop'],[5,'analysisLivePrice']])grid.children[index]?.querySelector('b')?.setAttribute('id',id);
+ const stopStatus=document.createElement('div');stopStatus.id='analysisStopStatus';stopStatus.className='analysis-note';root.append(stopStatus);updateAnalysisStop();
+ const note=document.createElement('div');note.className='analysis-note';note.textContent='현재가를 가정 매수가로 사용한 계산입니다. 실제 체결가는 아래 계산기에서 수정하세요. 추적 손절가는 초기 손절가와 20일 최저가 중 높은 값이며 낮아지지 않습니다. 완료 일봉 기준값은 데이터 갱신 시 반영되고, 현재가만 실시간 갱신됩니다. 실제 매수 등록 전에는 가정 계산이며 자동 주문은 실행되지 않습니다.';root.append(note);
  $('entry').value=price;calculate();updatePlan();
  if(window.innerWidth<900)root.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -750,7 +764,7 @@ $('scan').onclick=scan;
  const reload=$('scan');reload.textContent='↻ KRW 새로고침';reload.type='button';quoteBar.append(quoteState,reload);exchangeControls.after(quoteBar);
  const syncQuoteState=()=>{const s=$('status').textContent;quoteConnection.textContent=s;quoteConnection.classList.toggle('connected',s.includes('실시간 시세 연결됨'));};
  new MutationObserver(syncQuoteState).observe($('status'),{childList:true,characterData:true,subtree:true});syncQuoteState();
- const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
+ const oldUpdatePrices=updatePrices;updatePrices=function(batch){oldUpdatePrices(batch);updateAnalysisStop();if(batch.some(t=>Number.isFinite(t.trade_price)&&data.some(x=>x.market===t.code)))quoteTime.textContent='최근 시세 수신: '+new Date().toLocaleTimeString('ko-KR',{hour12:false});};
  field.placeholder='⌕  코인명/심볼 검색';
  const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';quoteBar.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
@@ -763,12 +777,12 @@ $('scan').onclick=scan;
    const name=document.createElement('button');name.className='exchange-name';
    const label=document.createElement('strong');label.textContent=x.name;
    const symbol=document.createElement('small');symbol.textContent=x.market.slice(4)+'/KRW';
-   name.append(label,symbol);name.onclick=()=>{selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
+   name.append(label,symbol);name.onclick=()=>{activeAnalysis=null;selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
    const price=document.createElement('button');price.className='exchange-quote';
    const priceValue=document.createElement('strong');priceValue.textContent=fmt(x.price);
    const signal=document.createElement('small');const high55=Number(period===5?x.high5:period===20?x.high20:x.high),priceNow=Number(x.price);const isBreak55=period>0&&high55>0&&priceNow>high55;const isNear55=period>0&&high55>0&&priceNow<=high55&&priceNow>=high55*0.97;signal.textContent=isBreak55?period+'일 돌파':isNear55?period+'일 임박':'';
    signal.className=isBreak55?'signal-break':isNear55?'signal-near':'';
-   price.append(priceValue,signal);price.onclick=()=>{selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
+   price.append(priceValue,signal);price.onclick=()=>{activeAnalysis=null;selectCoin(x);chosenBreakoutPeriod=exchangeSort==='break5'?5:exchangeSort==='break20'?20:55};
    const change=document.createElement('button');change.className='exchange-change';
    const changeValue=document.createElement('strong');changeValue.textContent=Number.isFinite(x.changeRate)?(x.changeRate>0?'+':'')+x.changeRate.toFixed(2)+'%':'—';
    const changeWon=document.createElement('small');changeWon.textContent=Number.isFinite(x.changePrice)?(x.changePrice>0?'+':'')+fmt(x.changePrice):'';
@@ -821,7 +835,7 @@ $('scan').onclick=scan;
  header.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.page==='home'){exchangeSort='all';columnSort='';$('searchCoin').value='';exchangeControls.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t.id==='exchangeAll'));refreshLabel();}openPage(b.dataset.page)});
  const oldRender=render;render=function(){oldRender();if(active==='home')renderExchange()};
  const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
- const oldScan2=scan;scan=async function(){await oldScan2();renderExchange()};
+ const oldScan2=scan;scan=async function(){await oldScan2();renderExchange();updateAnalysisStop()};
 
  $('scan').onclick=async()=>{searched=true;await scan();refreshLabel();renderExchange()};renderPositionList();renderWatch();openPage('home');scan();
 })();
