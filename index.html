@@ -163,6 +163,30 @@ main>p.muted:last-child{display:none}
 #page-projects .project-position-info{white-space:pre-line;line-height:1.8;font-size:13px}
 #page-projects .project-position-actions{display:flex;gap:8px;margin-top:10px}
 #page-projects .project-position-actions button{flex:1;font-size:12px;padding:11px 6px}
+</style><style>
+#page-home .results-panel{background:transparent;border:0;box-shadow:none;padding:0}
+#page-home .search-controls{margin:8px 0 12px}
+#page-home .search-controls #scan{display:none}
+.exchange-controls{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:5px 0 12px}
+.exchange-controls button{white-space:nowrap;background:transparent;border:1px solid #39516f;font-size:12px;min-height:37px;padding:8px}
+.exchange-controls button.active{background:#174c83;border-color:#3182cf}
+#exchangeCount{white-space:nowrap;color:#9eafc8;font-size:11px}
+.exchange-head,.exchange-item{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(125px,42%);align-items:center}
+.exchange-head{color:#91a5bd;border-bottom:1px solid #2c3d54;font-size:12px;padding:10px 0}
+.exchange-head span:first-child{grid-column:2}
+.exchange-head span:last-child{text-align:right}
+.exchange-item{border-bottom:1px solid #1f3044;min-height:74px;gap:3px}
+.exchange-item button{border:0;background:none;box-shadow:none;min-height:0}
+.exchange-star{font-size:21px;color:#8da4bd;padding:6px!important}
+.exchange-name,.exchange-quote{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 2px!important}
+.exchange-name strong,.exchange-quote strong{font-size:15px;font-weight:650}
+.exchange-name small,.exchange-quote small{font-size:11px;color:#849ab5}
+.exchange-quote{align-items:flex-end;text-align:right}
+.exchange-quote small.up{color:#40d6a0}.exchange-quote small.near{color:#f5bd60}
+.finance-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #2b3a4d;padding:11px 0;font-size:13px}
+.finance-row button{min-height:32px;padding:5px 9px;font-size:12px}
+.finance-project{width:100%;text-align:left;background:#162b43;margin:5px 0}
+#page-more .panel{display:grid;gap:10px}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
@@ -528,6 +552,85 @@ $('scan').onclick=scan;
  const originalRenderLedger=renderLedger;renderLedger=function(){originalRenderLedger();renderPositionList();renderWatch();renderHome();/* preserve manual sell price and focus during live ticker updates */};
  const originalSelectCoin=selectCoin;selectCoin=function(x){if(active!=='scanner'){lastListPage=active==='watch'?'watch':'home';openPage('scanner')}originalSelectCoin(x)};
  const originalScan=scan;scan=async function(){await originalScan();renderHome();renderWatch()};
+
+ // Exchange-style home and independent portfolio summary.
+ const financePage=document.createElement('section');financePage.id='page-finance';financePage.className='app-page';financePage.hidden=true;projectPage.after(financePage);
+ const financeKey='turtle-finance-v1';let finance={deposits:[],withdrawals:[]};
+ try{const saved=JSON.parse(localStorage.getItem(financeKey)||'{}');if(Array.isArray(saved.deposits)&&Array.isArray(saved.withdrawals))finance=saved}catch(e){}
+ const financeSave=()=>localStorage.setItem(financeKey,JSON.stringify(finance));
+ function financeRender(){
+  financePage.replaceChildren();
+  const title=document.createElement('h2');title.textContent='입출금 · 전체 운용 현황';financePage.append(title);
+  const sum=(a)=>a.reduce((s,v)=>s+Number(v.amount),0);
+  const net=sum(finance.deposits)-sum(finance.withdrawals);
+  const totalEquity=projects.reduce((s,p)=>s+equity(p),0);
+  const allocated=projects.reduce((s,p)=>s+Number(p.start),0);
+  const profit=projects.reduce((s,p)=>s+p.entries.reduce((n,e)=>n+Number(e.amount),0),0);
+  const summary=document.createElement('div');summary.className='panel';
+  summary.innerHTML='<h3>전체 자금</h3>';
+  for(const [k,v] of [['순입금액',money(net)],['프로젝트 시작금 합계',money(allocated)],['프로젝트 현재 자산 합계',money(totalEquity)],['프로젝트 확정 수익·손실',money(profit)],['프로젝트 합산 수익률',allocated>0?(profit/allocated*100).toFixed(2)+'%':'—'],['미배정 자금 (입출금 기준)',money(net-allocated)]]){const row=document.createElement('div');row.className='finance-row';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;row.append(a,b);summary.append(row)}
+  const warning=document.createElement('p');warning.className='muted';warning.textContent='현재 프로젝트 자산은 입력한 확정 수익·손실 기준입니다. 보유 종목의 미실현 손익과 자동 연동되지 않습니다. 입출금 기록은 실제 은행·거래소 거래를 실행하지 않습니다.';summary.append(warning);financePage.append(summary);
+  const form=document.createElement('div');form.className='panel';const name=document.createElement('h3');name.textContent='입출금 기록';form.append(name);
+  const amount=document.createElement('input');amount.type='number';amount.min='1';amount.placeholder='금액 (원)';amount.setAttribute('aria-label','입출금 금액');form.append(amount);
+  const actions=document.createElement('div');actions.className='line';
+  for(const [type,label] of [['deposits','입금 기록'],['withdrawals','출금 기록']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const n=Number(amount.value);if(!(n>0&&Number.isFinite(n))){alert('올바른 금액을 입력하세요.');return}finance[type].push({id:Date.now()+'-'+Math.random(),amount:n,date:new Date().toLocaleString('ko-KR')});financeSave();financeRender()};actions.append(b)}
+  form.append(actions);financePage.append(form);
+  const per=document.createElement('div');per.className='panel';const ptitle=document.createElement('h3');ptitle.textContent='프로젝트별 수익률';per.append(ptitle);
+  if(!projects.length){const p=document.createElement('p');p.textContent='등록된 프로젝트가 없습니다.';per.append(p)}
+  for(const p of projects){const row=document.createElement('button');row.className='finance-project';const gain=equity(p)-p.start;row.textContent=p.name+' · '+money(equity(p))+' · '+(gain>=0?'+':'')+(gain/p.start*100).toFixed(2)+'%';row.onclick=()=>{activeProject=p.id;openPage('projects')};per.append(row)}
+  financePage.append(per);
+  const logs=document.createElement('div');logs.className='panel';const ltitle=document.createElement('h3');ltitle.textContent='입출금 내역';logs.append(ltitle);
+  for(const [type,label] of [['deposits','입금'],['withdrawals','출금']])for(const item of finance[type]){const line=document.createElement('div');line.className='finance-row';const t=document.createElement('span');t.textContent=label+' · '+item.date+' · '+money(item.amount);const del=document.createElement('button');del.textContent='삭제';del.onclick=()=>{finance[type]=finance[type].filter(x=>x.id!==item.id);financeSave();financeRender()};line.append(t,del);logs.append(line)}
+  financePage.append(logs);
+ }
+ header.innerHTML='<button data-page="home"><span>⌂</span>거래소</button><button data-page="watch"><span>☆</span>관심</button><button data-page="projects"><span>▤</span>투자내역</button><button data-page="finance"><span>⇄</span>입출금</button><button data-page="more"><span>☷</span>더보기</button>';
+ const morePage=document.createElement('section');morePage.id='page-more';morePage.className='app-page';morePage.hidden=true;financePage.after(morePage);
+ morePage.innerHTML='<h2>더보기</h2><div class="panel"><button data-go="trading">트레이딩 자금 설정</button><button data-go="holdings">전체 보유 종목</button><button data-go="history">전체 매매 내역</button></div>';
+ morePage.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
+ const exchangeControls=document.createElement('div');exchangeControls.className='exchange-controls';
+ exchangeControls.innerHTML='<button id="exchangeAll" class="active">전체 KRW</button><button id="exchangeTurtle">55일 돌파 우선</button><button id="exchangeNear">돌파 임박 우선</button><span id="exchangeCount"></span>';
+ searchControls.after(exchangeControls);
+ const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<span>종목명</span><span>현재가 / 조건</span>';exchangeControls.after(exchangeHead);
+ const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
+ home.querySelector('.search-heading h2').textContent='거래소 · KRW 마켓';
+ home.querySelector('.search-heading p').textContent='전체 종목을 확인하고 터틀 조건에 맞게 정렬하세요.';
+ resultsPanel.querySelector('.desktop-table').hidden=true;
+ $('mobileRows').hidden=true;filterLine.hidden=true;scanPanel.hidden=true;
+ let exchangeSort='all';
+ function renderExchange(){
+  const q=($('searchCoin').value||'').trim().toLowerCase();
+  const arr=data.filter(x=>!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q));
+  arr.sort((a,b)=>exchangeSort==='break'?((b.state==='break')-(a.state==='break')||a.dist-b.dist):exchangeSort==='near'?((b.state==='near')-(a.state==='near')||Math.abs(a.dist)-Math.abs(b.dist)):a.name.localeCompare(b.name,'ko'));
+  $('exchangeCount').textContent=arr.length+'종목';
+  const list=$('exchangeList');list.replaceChildren();
+  if(!arr.length){list.textContent=data.length?'검색 결과가 없습니다.':'종목 데이터를 불러오는 중입니다.';return}
+  const fragment=document.createDocumentFragment();
+  for(const x of arr){
+   const line=document.createElement('div');line.className='exchange-item';
+   const star=document.createElement('button');star.className='exchange-star';star.textContent=isWatched(x.market)?'★':'☆';star.setAttribute('aria-label',x.name+' 관심 등록');star.onclick=()=>toggleWatch(x.market);
+   const name=document.createElement('button');name.className='exchange-name';const label=document.createElement('strong');label.textContent=x.name;const symbol=document.createElement('small');symbol.textContent=x.market.slice(4)+'/KRW';name.append(label,symbol);name.onclick=()=>selectCoin(x);
+   const quote=document.createElement('button');quote.className='exchange-quote';const price=document.createElement('strong');price.textContent=fmt(x.price);const state=document.createElement('small');state.textContent=x.state==='break'?'● 55일 돌파':x.state==='near'?'● 돌파 임박':'55일 최고 '+fmt(x.high);state.className=x.state==='break'?'up':x.state==='near'?'near':'muted';quote.append(price,state);quote.onclick=()=>selectCoin(x);
+   line.append(star,name,quote);fragment.append(line);
+  }
+  list.append(fragment);
+ }
+ for(const [id,sort] of [['exchangeAll','all'],['exchangeTurtle','break'],['exchangeNear','near']])$(id).onclick=()=>{exchangeSort=sort;exchangeControls.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===id));renderExchange()};
+ $('searchCoin').addEventListener('input',renderExchange);
+ const beforeOpen=openPage;openPage=function(page){
+  if(page==='finance'||page==='more'){
+   active=page;
+   for(const el of [home,watch,scanner,trading,holdings,history,settings,projectPage,financePage,morePage])el.hidden=el.id!=='page-'+page;
+   header.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+   if(page==='finance')financeRender();window.scrollTo({top:0,behavior:'instant'});return;
+  }
+  financePage.hidden=true;morePage.hidden=true;beforeOpen(page);
+  if(page==='home')renderExchange();
+ };
+ header.querySelectorAll('button').forEach(b=>b.onclick=()=>openPage(b.dataset.page));
+ const oldRender=render;render=function(){oldRender();if(active==='home')renderExchange()};
+ const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
+ const oldScan2=scan;scan=async function(){await oldScan2();renderExchange()};
+
  $('scan').onclick=async()=>{searched=true;document.querySelector('#page-home .filter-line').classList.add('search-active');await scan()};renderPositionList();renderWatch();openPage('home');scan();
 })();
 </script></body></html>
