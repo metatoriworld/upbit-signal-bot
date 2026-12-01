@@ -30,6 +30,8 @@ def scan_one(m):
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high5=max(x["high_price"] for x in prior[:5])
   high20=max(x["high_price"] for x in prior[:20]) if len(prior)>=20 else None
+  low5=min(x["low_price"] for x in prior[:5])
+  low55=min(x["low_price"] for x in prior[:55]) if len(prior)>=55 else None
   low10=min(x["low_price"] for x in prior[:10]) if len(prior)>=10 else None
   low20=min(x["low_price"] for x in prior[:20]) if len(prior)>=20 else None
   ticker=prices.get(m["market"])
@@ -37,7 +39,7 @@ def scan_one(m):
   price=ticker["trade_price"]
   if not price:return None
   distance=(high-price)/high*100 if high else None
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
+  return {"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low5":low5,"low55":low55,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
