@@ -374,7 +374,7 @@ function analyzeCoin(x){
  selectCoin(x);
  const period=chosenBreakoutPeriod,price=Number(x.price),high=Number(period===5?x.high5:period===20?x.high20:x.high),atr=Number(x.n),low=Number(x.low20);
  const valid=[price,high,atr].every(Number.isFinite)&&price>0&&high>0&&atr>0;
- if(!valid){$('analysis').textContent='분석 불가: 선택한 기간 최고가 또는 ATR(20) 데이터가 부족합니다. 상장 후 완료된 일봉이 21개 이상 필요합니다.';return}
+ if(!valid){$('analysis').textContent='매수가 '+fmt(price)+'원 · '+period+'일 최고가 '+(high>0?fmt(high)+'원':'데이터 부족')+' · ATR(20) '+(atr>0?fmt(atr)+'원':'데이터 부족')+'\n초기 손절가 계산을 위해 ATR(20)이 필요합니다.';return}
  const stop=price-2*atr,dist=(price-high)/high*100;
  activeAnalysis={market:x.market,initial:stop,trailing:Number.isFinite(low)&&low>0?Math.max(stop,low):stop};
  const state=price>high?period+'일 돌파 조건 충족':price>=high*.97?'돌파 임박 · 아직 매수 조건 미충족':'매수 조건 미충족';
@@ -392,7 +392,7 @@ function analyzeCoin(x){
  $('entry').value=price;calculate();updatePlan();
  if(window.innerWidth<900)root.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-$('analyzeBtn').onclick=()=>{if(chosen)analyzeCoin(chosen)};
+$('analyzeBtn').onclick=()=>{if(!chosen)return;try{analyzeCoin(chosen);$('analysis').scrollIntoView({behavior:'smooth',block:'center'});}catch(error){$('analysis').textContent='매수 분석 오류: '+error.message;console.error(error)}};
 $('chart').onclick=()=>{if(chosen)window.open('https://upbit.com/exchange?code='+encodeURIComponent('CRIX.UPBIT.'+chosen.market),'_blank','noopener,noreferrer')};
 let manualEntry=false;
 function calculate(){const e=Number($('entry').value),a=Number($('atr').value);$('calcResult').textContent=$('entry').value&&$('atr').value&&Number.isFinite(e)&&Number.isFinite(a)&&e>0&&a>0?'초기 손절가: '+fmt(e-2*a)+'원':'매수가(양수)와 ATR(양수)을 입력하세요.'}
