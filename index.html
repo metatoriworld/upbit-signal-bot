@@ -323,6 +323,9 @@ main{padding-left:0;padding-right:0}
 #page-home .quote-connection.connected{color:#40d6a0}
 #page-home .quote-state small{font-size:10px;color:#8797aa}
 #page-home .quote-bar #scan{display:block;width:auto;flex-shrink:0;min-height:36px;padding:6px 10px;font-size:12px;border-radius:5px;background:#0b2844;color:#d5e4f5;border:1px solid #39516f}
+</style><style>
+#page-home .results-panel #mobileRows,#page-home .results-panel .desktop-table,#page-home .results-panel .filter-line,#page-home .results-panel .search-results-title{display:none!important}
+#page-home #exchangeList{display:block!important}
 </style></head><body><main>
 <h1 class="brand-title">TURTLE<span> / </span>TRADE</h1><p class="sub">UPBIT · 55일 돌파 전략</p>
 <div class="panel"><button id="scan">검색</button><p id="status" class="muted">검색 버튼을 누르면 기준 데이터를 불러오고 실시간 시세를 연결합니다.</p><small>55일 최고가와 ATR은 주기적으로 저장한 기준값입니다. 실시간 시세 연결 상태를 확인하세요.</small></div>
@@ -748,8 +751,8 @@ $('scan').onclick=scan;
  const exchangeHead=document.createElement('div');exchangeHead.className='exchange-head';exchangeHead.innerHTML='<button type="button" data-sort="name">한글명 ↕</button><button type="button" data-sort="price">현재가 ↕</button><button type="button" data-sort="change">전일대비 ↕</button><button type="button" data-sort="volume">거래대금 ↕</button>';quoteBar.after(exchangeHead);
  const exchangeList=document.createElement('div');exchangeList.id='exchangeList';exchangeHead.after(exchangeList);
  
- resultsPanel.querySelector('.desktop-table').hidden=true;
- $('mobileRows').hidden=true;filterLine.hidden=true;scanPanel.hidden=true;
+ resultsPanel.querySelector('.desktop-table').hidden=true;resultsPanel.querySelector('.desktop-table').style.setProperty('display','none','important');
+ $('mobileRows').hidden=true;$('mobileRows').style.setProperty('display','none','important');filterLine.hidden=true;filterLine.style.setProperty('display','none','important');scanPanel.hidden=true;
  function appendMarketRows(arr,fragment){
   for(const x of arr){
    const line=document.createElement('div');line.className='exchange-item';
@@ -780,7 +783,7 @@ $('scan').onclick=scan;
  exchangeHead.addEventListener('click',event=>{const button=event.target.closest('button[data-sort]');if(!button)return;event.preventDefault();const key=button.dataset.sort;if(columnSort===key){columnDirection=columnDirection==='desc'?'asc':'desc'}else{columnSort=key;columnDirection=key==='name'?'asc':'desc'}renderExchange()});
  function renderExchange(){
   const q=($('searchCoin').value||'').trim().toLowerCase();
-  const arr=data.filter(x=>(!q||x.name.toLowerCase().includes(q)||x.market.toLowerCase().includes(q))&&(exchangeSort==='all'||(exchangeSort==='break'&&x.state==='break')||(exchangeSort==='near'&&x.state==='near')));
+  const arr=data.filter(x=>{if(q&&!x.name.toLowerCase().includes(q)&&!x.market.toLowerCase().includes(q))return false;if(exchangeSort==='all')return true;const price=Number(x.price),high=Number(x.high);if(!Number.isFinite(price)||!Number.isFinite(high)||price<=0||high<=0)return false;return exchangeSort==='break'?price>high:price<=high&&price>=high*0.97;});
   arr.sort((a,b)=>{if(columnSort){const dir=columnDirection==='asc'?1:-1;if(columnSort==='name')return dir*a.name.localeCompare(b.name,'ko');const key={price:'price',change:'changeRate',volume:'volume24'}[columnSort];const av=Number(a[key]),bv=Number(b[key]),validA=Number.isFinite(av),validB=Number.isFinite(bv);if(validA!==validB)return validA?-1:1;return(validA?dir*(av-bv):0)||a.name.localeCompare(b.name,'ko')}return exchangeSort==='break'?((b.state==='break')-(a.state==='break')||a.dist-b.dist):exchangeSort==='near'?((b.state==='near')-(a.state==='near')||Math.abs(a.dist)-Math.abs(b.dist)):(Number(b.volume24)||0)-(Number(a.volume24)||0)||a.name.localeCompare(b.name,'ko')});
   exchangeHead.querySelectorAll('button').forEach(button=>{const key=button.dataset.sort;button.textContent=sortLabels[key]+' '+(columnSort===key?(columnDirection==='asc'?'▲':'▼'):'↕');button.classList.toggle('active',columnSort===key)});
   $('exchangeCount').textContent=arr.length+'종목';
@@ -807,6 +810,6 @@ $('scan').onclick=scan;
  const oldRenderLedger2=renderLedger;renderLedger=function(){oldRenderLedger2();if(active==='finance')financeRender()};
  const oldScan2=scan;scan=async function(){await oldScan2();renderExchange()};
 
- $('scan').onclick=async()=>{searched=true;document.querySelector('#page-home .filter-line').classList.add('search-active');await scan()};renderPositionList();renderWatch();openPage('home');scan();
+ $('scan').onclick=async()=>{searched=true;await scan()};renderPositionList();renderWatch();openPage('home');scan();
 })();
 </script></body></html>
