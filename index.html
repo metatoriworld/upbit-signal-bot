@@ -383,6 +383,7 @@ function updateAnalysisStop(){
  if(trailing)trailing.textContent=fmt(activeAnalysis.trailing)+'원';
  if(current)current.textContent=fmt(chosen.price)+'원';
  const banner=$('analysis').querySelector('.analysis-status'),high=Number(chosenBreakoutPeriod===5?chosen.high5:chosenBreakoutPeriod===20?chosen.high20:chosen.high);if(banner&&high>0){const hit=chosen.price>high,near=chosen.price>=high*.97;banner.className='analysis-status '+(hit?'up':near?'near':'');banner.textContent=hit?chosenBreakoutPeriod+'일 돌파 조건 충족':near?'돌파 임박 · 아직 매수 조건 미충족':'매수 조건 미충족'}
+ const quoteInfo=$('analysisQuoteInfo');if(quoteInfo){const at=Number(chosen.liveAt||0);quoteInfo.textContent=(at?'최근 체결: '+new Date(at).toLocaleString('ko-KR'):'저장 시세 · 실시간 체결 미수신')+' / 일봉 기준: '+(chosen.atrDay||levelsDay||'미확인');}
  if($('analysisLow20'))$('analysisLow20').textContent=Number.isFinite(low)&&low>0?fmt(low)+'원':'데이터 부족';
  if(status){const hit=Number(chosen.price)<=activeAnalysis.trailing;status.textContent=hit?'⚠ 손절 기준 도달':'손절 기준 미도달';status.classList.toggle('triggered',hit)}
 }
@@ -403,7 +404,8 @@ function analyzeCoin(x){
  const section=(label,metrics)=>{const heading=document.createElement('div');heading.className='auto-section';heading.textContent=label;root.append(heading);const grid=document.createElement('div');grid.className='analysis-grid';for(const [label,value,cls,id,style] of metrics){addMetric(grid,label,value,cls);const item=grid.lastElementChild;if(id)item.querySelector('b').id=id;if(style)item.classList.add(style)}root.append(grid)};
  section('01 · 진입 기준', [['가정 매수가',fmt(price)+'원',''],[period+'일 최고가',fmt(high)+'원',''],['ATR (20)',fmt(atr)+'원',''],['손절까지 하락폭',risk,'bad']]);
  section('02 · 손절 기준', [['초기 손절가',fmt(stop)+'원','bad',null,'stop-highlight'],['추적 손절가',fmt(activeAnalysis.trailing)+'원','bad','analysisTrailingStop','stop-highlight']]);
- section('03 · 실시간 감시', [['실시간 현재가',fmt(price)+'원','','analysisLivePrice','live-highlight'],['20일 최저가',Number.isFinite(low)&&low>0?fmt(low)+'원':'데이터 부족','','analysisLow20']]);
+ section('03 · 실시간 감시', [['현재가',fmt(x.price)+'원','','analysisLivePrice','live-highlight'],['20일 최저가',Number.isFinite(low)&&low>0?fmt(low)+'원':'데이터 부족','','analysisLow20']]);
+ const quoteInfo=document.createElement('div');quoteInfo.id='analysisQuoteInfo';quoteInfo.className='analysis-note';root.append(quoteInfo);
  const stopStatus=document.createElement('div');stopStatus.id='analysisStopStatus';stopStatus.className='analysis-note';root.append(stopStatus);updateAnalysisStop();
  const note=document.createElement('div');note.className='analysis-note';note.textContent='현재가를 가정 매수가로 사용한 계산입니다. 실제 체결가는 아래 계산기에서 수정하세요. 추적 손절가는 초기 손절가와 20일 최저가 중 높은 값이며 낮아지지 않습니다. 완료 일봉 기준값은 데이터 갱신 시 반영되고, 현재가만 실시간 갱신됩니다. 실제 매수 등록 전에는 가정 계산이며 자동 주문은 실행되지 않습니다.';root.append(note);
  $('entry').value=price;$('plannedPrice').value=price;$('atr').value=atr;calculate();updatePlan();
@@ -558,7 +560,7 @@ async function scan(){
   const snapshotStale=!Number.isFinite(snapshotAge)||snapshotAge>45*60*1000;
   const missing20=!d.results.some(x=>Number(x.high20)>0);
   if(snapshotStale||missing20){const problems=[snapshotStale?'기준 데이터가 45분 이상 갱신되지 않았습니다':'',missing20?'20일 최고가 데이터가 없습니다':''].filter(Boolean).join(' · ');$('status').textContent='⚠ '+problems;}
-  const old=new Map(data.map(x=>[x.market,x]));data=d.results.map(x=>{const y=old.get(x.market);return {...x,atrDay:levelsDay,...(y&&y.liveAt?{price:y.price,liveAt:y.liveAt,changeRate:y.changeRate,changePrice:y.changePrice,volume24:y.volume24}:{})}});if(previous){chosen=data.find(x=>x.market===previous.market)||previous;updateAnalysisStop();updatePlan()}refreshStops();render();renderLedger();
+  const old=new Map(data.map(x=>[x.market,x]));data=d.results.map(x=>{const y=old.get(x.market);return {...x,atrDay:levelsDay,...(y&&y.liveAt&&y.liveAt>=Number(x.liveAt||0)?{price:y.price,liveAt:y.liveAt,changeRate:y.changeRate,changePrice:y.changePrice,volume24:y.volume24}:{})}});if(previous){chosen=data.find(x=>x.market===previous.market)||previous;updateAnalysisStop();updatePlan()}refreshStops();render();renderLedger();
   $('status').textContent=(snapshotStale||missing20?'⚠ 기준 데이터 확인 필요 · ':'')+'기준 데이터 '+updated+' · 업비트 현재가 연결 중';
   ws=new WebSocket('wss://api.upbit.com/websocket/v1');
   ws.binaryType='arraybuffer';
