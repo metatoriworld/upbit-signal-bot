@@ -14,6 +14,34 @@ def atr(c):
  n=sum(tr[:20])/20
  for v in tr[20:]:n=(19*n+v)/20
  return n
+def strategy_levels(prior, today):
+ # Actual completed daily candles, newest first; never use the live candle.
+ if not prior or prior[0]["candle_date_time_utc"][:10] != (datetime.date.fromisoformat(today)-datetime.timedelta(days=1)).isoformat():
+  return {}
+ closes=[float(x["trade_price"]) for x in reversed(prior)]
+ if any(not (0<x<float("inf")) for x in closes):return {}
+ out={}
+ if len(closes)>=16:
+  changes=[b-a for a,b in zip(closes,closes[1:])]
+  gain=sum(max(x,0) for x in changes[:14])/14
+  loss=sum(max(-x,0) for x in changes[:14])/14
+  def value(g,l):return 50.0 if g==0 and l==0 else 100.0 if l==0 else 100-100/(1+g/l)
+  prev=value(gain,loss);cur=prev
+  for delta in changes[14:]:
+   prev=cur
+   gain=(13*gain+max(delta,0))/14
+   loss=(13*loss+max(-delta,0))/14
+   cur=value(gain,loss)
+  out.update(rsi14=cur,rsi14_prev=prev)
+ if len(closes)>=21:
+  out.update(ma5=sum(closes[-5:])/5,ma20=sum(closes[-20:])/20,ma5_prev=sum(closes[-6:-1])/5,ma20_prev=sum(closes[-21:-1])/20)
+ if len(closes)>=20:
+  mean=sum(closes[-20:])/20
+  sd=(sum((x-mean)**2 for x in closes[-20:])/20)**0.5
+  out.update(bb_upper=mean+2*sd,bb_lower=mean-2*sd,bb_mid=mean)
+ high=float(prior[0]["high_price"]);low=float(prior[0]["low_price"])
+ if high>=low>0:out["prev_range"]=high-low
+ return out
 markets=[m for m in get("/market/all?is_details=false") if m["market"].startswith("KRW-")]
 prices={}
 for start in range(0,len(markets),70):
@@ -25,7 +53,7 @@ from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
   c=get("/candles/days?market="+m["market"]+"&count=200")
-  prior=[x for x in c if x["candle_date_time_utc"][:10]<today]
+  prior=sorted((x for x in c if x["candle_date_time_utc"][:10]<today),key=lambda x:x["candle_date_time_utc"],reverse=True)
   if len(prior)<5:return None
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high5=max(x["high_price"] for x in prior[:5])
@@ -39,7 +67,7 @@ def scan_one(m):
   price=ticker["trade_price"]
   if not price:return None
   distance=(high-price)/high*100 if high else None
-  return {"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low5":low5,"low55":low55,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
+  return {"strategies":strategy_levels(prior,today),"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low5":low5,"low55":low55,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
@@ -50,5 +78,6 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 if len(results)<max(5,int(len(markets)*0.85)):raise RuntimeError("Too few results, refusing to overwrite valid data: "+str(errors[:5]))
 if any("high5" not in x or not isinstance(x["high5"],(int,float)) or x["high5"]<=0 for x in results):
  raise RuntimeError("5-day breakout reference missing; refusing to publish")
-with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"atr_method":"wilder20","count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
+if datetime.datetime.now(datetime.timezone.utc).date().isoformat()!=today:raise RuntimeError("Daily boundary crossed; retry next scan")
+with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"atr_method":"wilder20","strategy_version":1,"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
 print("Scanned",len(results),"of",len(markets),"errors",len(errors))
