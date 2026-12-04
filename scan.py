@@ -1,13 +1,25 @@
-import json,time,datetime,urllib.request,urllib.parse,os
+import json,time,datetime,urllib.request,urllib.parse,urllib.error,os,threading,math
+request_lock=threading.Lock()
+next_request=0.0
 BASE="https://api.upbit.com/v1"
-def get(path,retries=2):
+def get(path,retries=3):
+ global next_request
  for attempt in range(retries):
   try:
+   with request_lock:
+    time.sleep(max(0,next_request-time.monotonic()))
+    next_request=time.monotonic()+0.16
    req=urllib.request.Request(BASE+path,headers={"User-Agent":"TurtleScanner/1.0","Accept":"application/json"})
    with urllib.request.urlopen(req,timeout=9) as resp:return json.load(resp)
-  except Exception as e:
+  except urllib.error.HTTPError as e:
+   if e.code==418:
+    with request_lock:next_request=max(next_request,time.monotonic()+60)
+    raise
+   if e.code not in (429,500,502,503,504) or attempt==retries-1:raise
+   with request_lock:next_request=max(next_request,time.monotonic()+2**(attempt+1))
+  except Exception:
    if attempt==retries-1:raise
-   time.sleep(0.8*(attempt+1))
+   time.sleep(2**attempt)
 def atr(c):
  tr=[max(x['high_price']-x['low_price'],abs(x['high_price']-c[i+1]['trade_price']),abs(x['low_price']-c[i+1]['trade_price'])) for i,x in enumerate(c[:-1])][::-1]
  if len(tr)<20:return None
@@ -52,8 +64,16 @@ results=[];errors=[]
 from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
  try:
-  c=get("/candles/days?market="+m["market"]+"&count=200")
+  c=get("/candles/days?"+urllib.parse.urlencode({"market":m["market"],"count":200,"to":today+"T00:00:00Z"}))
   prior=sorted((x for x in c if x["candle_date_time_utc"][:10]<today),key=lambda x:x["candle_date_time_utc"],reverse=True)
+  # Reject gaps rather than inventing candles or using stale references.
+  contiguous=[]
+  for i,x in enumerate(prior):
+   if x["candle_date_time_utc"][:10]!=(datetime.date.fromisoformat(today)-datetime.timedelta(days=i+1)).isoformat():break
+   vals=[float(x[k]) for k in ("high_price","low_price","trade_price","opening_price")]
+   if not all(math.isfinite(v) and v>0 for v in vals) or not vals[1]<=min(vals[2:])<=max(vals[2:])<=vals[0]:break
+   contiguous.append(x)
+  prior=contiguous
   if len(prior)<5:return None
   high=max(x["high_price"] for x in prior[:55]) if len(prior)>=55 else None
   high5=max(x["high_price"] for x in prior[:5])
@@ -67,7 +87,7 @@ def scan_one(m):
   price=ticker["trade_price"]
   if not price:return None
   distance=(high-price)/high*100 if high else None
-  return {"strategies":strategy_levels(prior,today),"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low5":low5,"low55":low55,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
+  return {"baseline_day":today,"completed_days":len(prior),"strategies":strategy_levels(prior,today),"name":m["korean_name"],"market":m["market"],"price":price,"liveAt":ticker.get("trade_timestamp",0),"changeRate":ticker.get("signed_change_rate",0)*100,"changePrice":ticker.get("signed_change_price",0),"volume24":ticker.get("acc_trade_price_24h",0),"high":high,"high20":high20,"high5":high5,"low5":low5,"low55":low55,"low10":low10,"low20":low20,"n":atr(prior) if len(prior)>=21 else None,"dist":round(distance,4) if distance is not None else None,"state":"break" if high and price>high else "near" if distance is not None and 0<=distance<=3 else "wait"}
  except Exception as e:
   return ("error",m["market"]+": "+str(e))
 with ThreadPoolExecutor(max_workers=4) as pool:
@@ -79,5 +99,5 @@ if len(results)<max(5,int(len(markets)*0.85)):raise RuntimeError("Too few result
 if any("high5" not in x or not isinstance(x["high5"],(int,float)) or x["high5"]<=0 for x in results):
  raise RuntimeError("5-day breakout reference missing; refusing to publish")
 if datetime.datetime.now(datetime.timezone.utc).date().isoformat()!=today:raise RuntimeError("Daily boundary crossed; retry next scan")
-with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"atr_method":"wilder20","strategy_version":1,"count":len(markets),"results":results,"errors":len(errors)},f,ensure_ascii=False,separators=(",",":"))
+with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"atr_method":"wilder20","strategy_version":1,"baseline_version":2,"count":len(markets),"markets":[{"market":m["market"],"name":m["korean_name"],"price":prices.get(m["market"],{}).get("trade_price"),"liveAt":prices.get(m["market"],{}).get("trade_timestamp"),"changeRate":prices.get(m["market"],{}).get("signed_change_rate",0)*100} for m in markets],"results":results,"errors":len(errors),"missing":[m["market"] for m in markets if m["market"] not in {x["market"] for x in results}]},f,ensure_ascii=False,separators=(",",":"))
 print("Scanned",len(results),"of",len(markets),"errors",len(errors))
