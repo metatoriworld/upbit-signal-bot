@@ -1,0 +1,207 @@
+{
+  "start": "2025-12-05",
+  "end_exclusive": "2026-12-05",
+  "universe_current_krw": 304,
+  "new_coins": 92,
+  "eligible_coins": 76,
+  "errors": {},
+  "listing_proxy": "first available KRW daily candle; currently listed markets only; excludes delisted assets",
+  "assumptions": "single position, 55/20 ATR20 risk 1%, no pyramiding, daily OHLC conservative same-day stops, deterministic alphabetical tie-break, no same-day reentry",
+  "result": {
+    "initial_krw": 100000.0,
+    "final_krw": 78380.13,
+    "return_pct": -21.62,
+    "max_drawdown_pct": 21.62,
+    "closed_trades": 26,
+    "wins": 0,
+    "win_rate_pct": 0.0,
+    "signal_days_market_count": 285,
+    "ambiguous_multiple_signal_days": 10,
+    "missing_held_days": 0,
+    "open_position": null,
+    "trades": [
+      {
+        "market": "KRW-WET",
+        "entry_day": "2026-04-13",
+        "exit_day": "2026-04-13",
+        "pnl": -1000.0,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-WET",
+        "entry_day": "2026-04-14",
+        "exit_day": "2026-04-14",
+        "pnl": -990.0,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-ELSA",
+        "entry_day": "2026-04-26",
+        "exit_day": "2026-04-26",
+        "pnl": -980.1,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-ZKP",
+        "entry_day": "2026-04-28",
+        "exit_day": "2026-04-28",
+        "pnl": -970.3,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-ICP",
+        "entry_day": "2026-05-06",
+        "exit_day": "2026-05-16",
+        "pnl": -960.6,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-AZTEC",
+        "entry_day": "2026-05-26",
+        "exit_day": "2026-05-28",
+        "pnl": -950.99,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-USDE",
+        "entry_day": "2026-06-05",
+        "exit_day": "2026-07-07",
+        "pnl": -414.33,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-USDE",
+        "entry_day": "2026-07-11",
+        "exit_day": "2026-07-11",
+        "pnl": -937.34,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-ETHFI",
+        "entry_day": "2026-07-18",
+        "exit_day": "2026-07-29",
+        "pnl": -927.96,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-PRL",
+        "entry_day": "2026-07-31",
+        "exit_day": "2026-08-22",
+        "pnl": -472.12,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-ETHFI",
+        "entry_day": "2026-08-23",
+        "exit_day": "2026-08-23",
+        "pnl": -913.96,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-SKY",
+        "entry_day": "2026-08-24",
+        "exit_day": "2026-09-09",
+        "pnl": -904.82,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-ETHFI",
+        "entry_day": "2026-09-10",
+        "exit_day": "2026-10-14",
+        "pnl": -257.54,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-ZK",
+        "entry_day": "2026-10-15",
+        "exit_day": "2026-10-17",
+        "pnl": -893.2,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-ELSA",
+        "entry_day": "2026-10-18",
+        "exit_day": "2026-10-18",
+        "pnl": -884.27,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-ELSA",
+        "entry_day": "2026-10-19",
+        "exit_day": "2026-10-19",
+        "pnl": -875.42,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-GRVT",
+        "entry_day": "2026-10-20",
+        "exit_day": "2026-10-25",
+        "pnl": -866.67,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-ELSA",
+        "entry_day": "2026-11-04",
+        "exit_day": "2026-11-04",
+        "pnl": -858.0,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-PIEVERSE",
+        "entry_day": "2026-11-09",
+        "exit_day": "2026-11-09",
+        "pnl": -849.42,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-OPG",
+        "entry_day": "2026-11-11",
+        "exit_day": "2026-11-11",
+        "pnl": -840.93,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-EURC",
+        "entry_day": "2026-11-13",
+        "exit_day": "2026-11-13",
+        "pnl": -832.52,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-USDS",
+        "entry_day": "2026-11-15",
+        "exit_day": "2026-11-17",
+        "pnl": -824.2,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-MEGA",
+        "entry_day": "2026-11-18",
+        "exit_day": "2026-11-21",
+        "pnl": -815.95,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-OPG",
+        "entry_day": "2026-11-24",
+        "exit_day": "2026-11-24",
+        "pnl": -807.79,
+        "reason": "same_day_stop"
+      },
+      {
+        "market": "KRW-O",
+        "entry_day": "2026-11-25",
+        "exit_day": "2026-11-30",
+        "pnl": -799.72,
+        "reason": "stop"
+      },
+      {
+        "market": "KRW-RLUSD",
+        "entry_day": "2026-12-04",
+        "exit_day": "2026-12-04",
+        "pnl": -791.72,
+        "reason": "same_day_stop"
+      }
+    ]
+  }
+}
