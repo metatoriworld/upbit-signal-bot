@@ -60,6 +60,7 @@ for start in range(0,len(markets),70):
  for t in get("/ticker?markets="+urllib.parse.quote(",".join(m["market"] for m in markets[start:start+70]),safe=",-")):prices[t["market"]]=t
  time.sleep(.3)
 today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+print("Starting market baseline scan for UTC trading day", today, "markets", len(markets), flush=True)
 results=[];errors=[]
 from concurrent.futures import ThreadPoolExecutor,as_completed
 def scan_one(m):
@@ -100,4 +101,5 @@ if any("high5" not in x or not isinstance(x["high5"],(int,float)) or x["high5"]<
  raise RuntimeError("5-day breakout reference missing; refusing to publish")
 if datetime.datetime.now(datetime.timezone.utc).date().isoformat()!=today:raise RuntimeError("Daily boundary crossed; retry next scan")
 with open("data.json","w",encoding="utf-8") as f:json.dump({"updated_at":datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(),"levels_day":today,"atr_method":"wilder20","strategy_version":1,"baseline_version":2,"count":len(markets),"markets":[{"market":m["market"],"name":m["korean_name"],"price":prices.get(m["market"],{}).get("trade_price"),"liveAt":prices.get(m["market"],{}).get("trade_timestamp"),"changeRate":prices.get(m["market"],{}).get("signed_change_rate",0)*100} for m in markets],"results":results,"errors":len(errors),"missing":[m["market"] for m in markets if m["market"] not in {x["market"] for x in results}]},f,ensure_ascii=False,separators=(",",":"))
-print("Scanned",len(results),"of",len(markets),"errors",len(errors))
+print("Scanned",len(results),"of",len(markets),"errors",len(errors),"baseline day",today,flush=True)
+if errors:print("Sample scan failures:",errors[:10],flush=True)
